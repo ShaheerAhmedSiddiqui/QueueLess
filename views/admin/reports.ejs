@@ -1,0 +1,15 @@
+<% layout('layouts/admin') -%>
+<div class="page-intro d-flex flex-wrap justify-content-between align-items-end gap-3"><div><p class="page-kicker">PERFORMANCE OVERVIEW</p><h1>Reports & analytics</h1><p class="page-subtitle">Review queue volume and service performance for the selected period.</p></div><button class="btn btn-dark-soft" type="button" data-preview-notice="Report export is not implemented yet. No file was generated."><i class="bi bi-download me-2"></i>Export report</button></div>
+<section class="content-card mb-4"><div class="d-flex flex-wrap align-items-end gap-3"><div><label class="form-label" for="reportFrom">From date</label><input class="form-control" type="date" id="reportFrom"></div><div><label class="form-label" for="reportTo">To date</label><input class="form-control" type="date" id="reportTo"></div><button class="btn btn-mint" type="button" data-preview-notice="Date filtering will be wired to report queries when the analytics backend is ready.">Apply range</button><span class="sample-caption">Preview period is illustrative.</span></div></section>
+<% if (reportData) { %>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Total tokens</span><strong><%= reportData.served %></strong></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Completed</span><strong><%= reportData.completed %></strong></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Cancelled</span><strong><%= reportData.cancelled %></strong></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Average wait</span><strong><%= reportData.avgWait %></strong></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-7"><section class="content-card h-100"><div class="card-heading"><div><span class="section-kicker">DAILY VOLUME</span><h2>Queue activity</h2></div></div><div class="report-bars"><% reportData.daily.forEach((value,index) => { %><div class="report-bar-column"><span><%= value %></span><div class="report-bar-track"><i style="height:<%= Math.round(value/Math.max(...reportData.daily)*100) %>%"></i></div><small><%= ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][index] %></small></div><% }) %></div></section></div>
+  <div class="col-xl-5"><section class="content-card h-100"><div class="card-heading"><div><span class="section-kicker">SERVICE USAGE</span><h2>By department</h2></div></div><div class="admin-service-bars"><% services.forEach(s => { %><div class="admin-bar-row"><div><strong><%= s.name %></strong><span><%= s.waiting %> waiting now</span></div><div class="admin-bar-track"><span style="width:<%= Math.min(100,Math.max(5,s.waiting*10)) %>%"></span></div></div><% }) %></div></section></div>
+</div>
+<% } else { %><div class="empty-state content-card"><div class="empty-state-icon"><i class="bi bi-graph-up"></i></div><h3>Reports are not connected yet</h3><p>When queue history queries are ready, this page will show actual service usage and waiting-time metrics.</p></div><% } %>

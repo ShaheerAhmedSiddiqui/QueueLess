@@ -59,5 +59,20 @@ router.get('/queues/:id', showQueueDetails);
 router.get('/reports/summary', getQueueSummary);
 router.get('/reports/daily', getDailyReport);
 router.get('/reports/services', getServiceReport);
+const express = require('express');
+const adminAccess = require('../middleware/adminAccess');
+const adminController = require('../controllers/adminController');
+
+
+router.use(adminAccess);
+
+router.get('/dashboard', adminController.dashboard);
+router.get('/users', adminController.users);
+router.get('/services', adminController.services);
+router.get('/counters', adminController.counters);
+router.get('/staff-assignments', adminController.staffAssignments);
+router.get('/queue-monitor', adminController.queueMonitor);
+router.get('/reports', adminController.reports);
+router.get('/settings', adminController.settings);
 
 module.exports = router;
