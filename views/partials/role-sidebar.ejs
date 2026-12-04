@@ -17,5 +17,8 @@
     <strong><%= role === 'ADMIN' ? 'System administration' : 'Service operations' %></strong>
     <small><%= role === 'ADMIN' ? 'Manage the QueueLess workspace.' : 'Keep campus services moving.' %></small>
   </div>
-  <a class="sidebar-link sidebar-logout" href="/logout"><i class="bi bi-box-arrow-left"></i><span>Log out</span></a>
+  <form class="sidebar-logout-form" action="/logout" method="POST">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="sidebar-link sidebar-logout" type="submit"><i class="bi bi-box-arrow-left"></i><span>Log out</span></button>
+  </form>
 </aside>

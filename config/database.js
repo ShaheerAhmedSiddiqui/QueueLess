@@ -1,49 +1,28 @@
+require('dotenv').config();
 
-const { pool } = require('../../config/database');
+const mysql = require('mysql2/promise');
 
-class AdminActivityLog {
-  static async create({
-    adminUserId,
-    action,
-    entityType,
-    entityId = null,
-    details = null
-  }) {
-    const sql = `
-      INSERT INTO admin_activity_logs
-      (admin_user_id, action, entity_type, entity_id, details)
-      VALUES (?, ?, ?, ?, ?)
-    `;
+const pool = mysql.createPool({
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT || 3307),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'queueless_db',
+  waitForConnections: true,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+  queueLimit: 0,
+  enableKeepAlive: true
+});
 
-    const [result] = await pool.query(sql, [
-      adminUserId,
-      action,
-      entityType,
-      entityId,
-      details
-    ]);
+async function testConnection() {
+  const connection = await pool.getConnection();
 
-    return result;
-  }
-
-  static async getRecent(limit = 50) {
-    const sql = `
-      SELECT
-        id,
-        admin_user_id,
-        action,
-        entity_type,
-        entity_id,
-        details,
-        created_at
-      FROM admin_activity_logs
-      ORDER BY created_at DESC
-      LIMIT ?
-    `;
-
-    const [rows] = await pool.query(sql, [limit]);
-    return rows;
+  try {
+    await connection.ping();
+    return true;
+  } finally {
+    connection.release();
   }
 }
 
-module.exports = AdminActivityLog;
+module.exports = { pool, testConnection };

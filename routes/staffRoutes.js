@@ -1,37 +1,25 @@
 const express = require('express');
-const router = express.Router();
 
+const staffAccess = require('../middleware/staffAccess');
 const { requireAuth } = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/roleMiddleware');
-
-const {
-    dashboard,
-    listQueues,
-    updateQueueStatus
-} = require('../controllers/staffController');
-
-// All staff routes require login and STAFF role
-router.use(requireAuth, requireRole('STAFF'));
-
-// Staff dashboard
-router.get('/dashboard', dashboard);
-
-// Assigned service queues
-router.get('/queues', listQueues);
-
-// Queue actions
-router.patch('/queues/:id/status', updateQueueStatus);
-
-module.exports = router;
-const staffAccess = require('../middleware/staffAccess');
 const staffController = require('../controllers/staffController');
 
+const router = express.Router();
+const api = express.Router();
 
+api.use(requireAuth, requireRole('STAFF'));
+api.get('/dashboard', staffController.dashboardApi);
+api.get('/queues', staffController.listQueuesApi);
+api.patch('/queues/:id/status', staffController.updateQueueStatusApi);
+
+router.use('/api', api);
+
+// Server-rendered staff pages.
 router.use(staffAccess);
-
-router.get('/dashboard', staffController.dashboard);
-router.get('/queue-management', staffController.queueManagement);
-router.get('/queue-history', staffController.queueHistory);
-router.get('/profile', staffController.profile);
+router.get('/dashboard', staffController.dashboardPage);
+router.get('/queue-management', staffController.queueManagementPage);
+router.get('/queue-history', staffController.queueHistoryPage);
+router.get('/profile', staffController.profilePage);
 
 module.exports = router;

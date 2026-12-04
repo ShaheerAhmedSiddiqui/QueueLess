@@ -4,17 +4,25 @@
   <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Waiting</span><strong><%= metrics ? metrics.waiting : '—' %></strong><small>Tokens in this queue</small></div></div>
   <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Completed today</span><strong><%= metrics ? metrics.completed : '—' %></strong><small>Finished service requests</small></div></div>
   <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Current counter</span><strong class="fs-5"><%= staff.counter %></strong><small>Assigned workstation</small></div></div>
-  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Queue status</span><strong class="fs-5"><%= currentToken ? 'In service' : 'Idle' %></strong><small>Operational preview</small></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Queue status</span><strong class="fs-5"><%= currentToken ? currentToken.status : 'Idle' %></strong><small>Current service state</small></div></div>
 </div>
 <div class="row g-4">
   <div class="col-xl-5"><section class="content-card h-100">
     <div class="card-heading"><div><span class="section-kicker">CURRENT TOKEN</span><h2>Service in progress</h2></div><span class="status-badge status-waiting"><span></span><%= currentToken ? currentToken.status : 'Idle' %></span></div>
-    <% if (currentToken) { %><div class="staff-control-token"><span class="muted-label">TOKEN NUMBER</span><div class="staff-token-number"><%= currentToken.token %></div><h3><%= currentToken.student %></h3><p>Started at <%= currentToken.started %></p></div><div class="staff-action-grid"><button class="btn btn-mint" type="button" data-preview-notice="Preview only: completing a service is not connected to a backend endpoint."><i class="bi bi-check2-circle me-1"></i>Complete service</button><button class="btn btn-outline-secondary" type="button" data-preview-notice="Preview only: skip-token behavior is not connected."><i class="bi bi-skip-forward me-1"></i>Skip token</button></div><% } else { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-person-check"></i></div><h3>No active service</h3><p>Call the next waiting token when queue operations are connected.</p></div><% } %>
-    <div class="staff-action-grid mt-3"><button class="btn btn-dark-soft" type="button" data-preview-notice="Preview only: calling the next token is not connected to a backend endpoint."><i class="bi bi-megaphone me-1"></i>Call next token</button><button class="btn btn-outline-warning" type="button" data-preview-notice="Preview only: pause/resume is not connected to a backend endpoint."><i class="bi bi-pause-circle me-1"></i>Pause queue</button></div>
-    <p class="sample-caption mt-3 mb-0">These controls are non-submitting until queue-state transitions are implemented and tested server-side.</p>
+    <% if (currentToken) { %>
+      <div class="staff-control-token"><span class="muted-label">TOKEN NUMBER</span><div class="staff-token-number"><%= currentToken.token %></div><h3><%= currentToken.student %></h3><p>Started / called at <%= currentToken.started %></p></div>
+      <% if (!demoMode && currentToken.status === 'Called') { %><div class="staff-action-grid"><button class="btn btn-mint" type="button" data-queue-action="START_SERVING" data-queue-id="<%= currentToken.id %>">Start service</button><button class="btn btn-outline-secondary" type="button" data-queue-action="SKIP" data-queue-id="<%= currentToken.id %>">Skip token</button></div><% } %>
+      <% if (!demoMode && currentToken.status === 'Serving') { %><div class="staff-action-grid"><button class="btn btn-mint" type="button" data-queue-action="COMPLETE" data-queue-id="<%= currentToken.id %>"><i class="bi bi-check2-circle me-1"></i>Complete service</button></div><% } %>
+    <% } else { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-person-check"></i></div><h3>No active service</h3><p>Call a waiting token from the queue list when you are ready.</p></div><% } %>
+    <p class="sample-caption mt-3 mb-0">Queue changes are validated and stored by the staff queue backend.</p>
   </section></div>
   <div class="col-xl-7"><section class="content-card h-100">
-    <div class="card-heading"><div><span class="section-kicker">WAITING LIST</span><h2>Next students</h2></div><span class="status-badge status-open"><span></span><%= waitingQueue.length %> displayed</span></div>
-    <% if (waitingQueue.length) { %><div class="table-responsive"><table class="table ql-table align-middle mb-0"><thead><tr><th>Position</th><th>Token</th><th>Student</th><th>Joined</th><th>Wait</th></tr></thead><tbody><% waitingQueue.forEach((row,index) => { %><tr><td><span class="queue-order"><%= index+1 %></span></td><td class="table-token"><%= row.token %></td><td><%= row.name %></td><td><%= row.joined %></td><td><%= row.wait %></td></tr><% }) %></tbody></table></div><% } else { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-inbox"></i></div><h3>Queue is empty</h3><p>Waiting students will appear here.</p></div><% } %>
+    <div class="card-heading"><div><span class="section-kicker">WAITING LIST</span><h2>Next students</h2></div><span class="status-badge status-open"><span></span><%= waitingQueue.length %> waiting</span></div>
+    <% if (waitingQueue.length) { %><div class="table-responsive"><table class="table ql-table align-middle mb-0"><thead><tr><th>Position</th><th>Token</th><th>Student</th><th>Joined</th><th>Wait</th><th>Action</th></tr></thead><tbody>
+      <% waitingQueue.forEach((row,index) => { %><tr><td><span class="queue-order"><%= index+1 %></span></td><td class="table-token"><%= row.token %></td><td><%= row.name %></td><td><%= row.joined %></td><td><%= row.wait %></td><td>
+        <% if (!demoMode && !currentToken) { %><button class="btn btn-sm btn-mint" type="button" data-queue-action="CALL" data-queue-id="<%= row.id %>">Call</button><% } %>
+        <% if (!demoMode) { %><button class="btn btn-sm btn-outline-secondary" type="button" data-queue-action="SKIP" data-queue-id="<%= row.id %>">Skip</button><% } %>
+      </td></tr><% }) %>
+    </tbody></table></div><% } else { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-inbox"></i></div><h3>Queue is empty</h3><p>Waiting students will appear here.</p></div><% } %>
   </section></div>
 </div>
