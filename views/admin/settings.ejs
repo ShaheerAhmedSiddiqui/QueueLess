@@ -1,0 +1,17 @@
+<% layout('layouts/admin') -%>
+<div class="page-intro"><p class="page-kicker">CONFIGURATION</p><h1>System settings</h1><p class="page-subtitle">Review queue defaults and service-hour preferences.</p></div>
+<div class="row g-4"><div class="col-xl-8"><section class="content-card">
+  <div class="card-heading"><div><span class="section-kicker">QUEUE CONFIGURATION</span><h2>Operating rules</h2></div><span class="role-context-chip">Preview</span></div>
+  <form data-preview-form><div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="defaultServiceTime">Default service time (minutes)</label><input class="form-control" id="defaultServiceTime" type="number" min="1" max="120" value="<%= settings ? settings.defaultServiceTime : '' %>" placeholder="Not configured"></div>
+    <div class="col-md-6"><label class="form-label" for="openingTime">Queue opening time</label><input class="form-control" id="openingTime" type="time" value="<%= settings ? settings.openingTime : '' %>"></div>
+    <div class="col-md-6"><label class="form-label" for="closingTime">Queue closing time</label><input class="form-control" id="closingTime" type="time" value="<%= settings ? settings.closingTime : '' %>"></div>
+    <div class="col-md-6"><label class="form-label">Campus timezone</label><input class="form-control" value="Asia/Karachi" readonly></div>
+  </div>
+  <hr class="my-4">
+  <div class="settings-toggle-row"><div><strong>Allow student cancellation</strong><small>Students may cancel a waiting token before it is called.</small></div><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="allowCancel" <%= settings && settings.allowStudentCancellation ? 'checked' : '' %>></div></div>
+  <div class="settings-toggle-row"><div><strong>Show estimated waiting time</strong><small>Display an estimated wait when a calculation is available.</small></div><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="showWait" <%= settings && settings.showEstimatedWait ? 'checked' : '' %>></div></div>
+  <div class="d-flex justify-content-end mt-4"><button class="btn btn-mint" type="submit">Save settings</button></div>
+  <p class="form-feedback mb-0" data-form-feedback></p></form>
+</section></div>
+<div class="col-xl-4"><section class="content-card"><div class="security-icon mb-3"><i class="bi bi-shield-lock"></i></div><h2 class="h5 fw-bold">Settings availability</h2><p class="sample-caption">This screen is a UI preview. A persistent settings table, validation rules, and administrator update endpoint must be implemented before changes can be saved.</p></section></div></div>
