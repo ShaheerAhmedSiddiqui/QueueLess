@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#222831">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title><%= title %> | QueueLess</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,9 +33,9 @@
       </header>
       <main class="dashboard-content">
         <% if (demoMode) { %>
-          <div class="demo-notice"><i class="bi bi-info-circle-fill"></i><span><strong>Development preview:</strong> The figures and queue entries are fictional. Staff controls are visual previews and do not change database records.</span></div>
+          <div class="demo-notice"><i class="bi bi-info-circle-fill"></i><span><strong>Development preview:</strong> Queue entries are fictional and queue actions are disabled.</span></div>
         <% } else { %>
-          <div class="role-data-note"><i class="bi bi-database-exclamation"></i><span>Staff dashboard views are prepared. Live assignment and queue data integration is not connected yet.</span></div>
+          <div class="role-data-note"><i class="bi bi-database-check"></i><span>Queue and assignment data is loaded from your active staff assignment. Queue actions update the database.</span></div>
         <% } %>
         <%- body %>
       </main>

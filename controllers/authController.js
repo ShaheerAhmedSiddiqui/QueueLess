@@ -4,69 +4,103 @@ const User = require('../models/User');
 const HOME = {
   STUDENT: '/student/dashboard',
   STAFF: '/staff/dashboard',
-  ADMIN: '/admin/dashboard',
+  ADMIN: '/admin/dashboard'
 };
 
-const register = async (req, res, next) => {
+async function register(req, res, next) {
   try {
-    const { fullName, email, studentId, password, confirmPassword } = req.body;
+    const fullName = typeof req.body.fullName === 'string' ? req.body.fullName.trim() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const studentId = typeof req.body.studentId === 'string' ? req.body.studentId.trim() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    const confirmPassword = typeof req.body.confirmPassword === 'string' ? req.body.confirmPassword : '';
 
-    if (!fullName || !email || !studentId || !password)
+    if (!fullName || !email || !studentId || !password || !confirmPassword) {
       return res.status(400).send('All fields are required.');
-    if (password.length < 8)
+    }
+    if (fullName.length > 120 || studentId.length > 50 || email.length > 190) {
+      return res.status(400).send('One or more fields exceed the allowed length.');
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).send('Enter a valid email address.');
+    }
+    if (password.length < 8) {
       return res.status(400).send('Password must be at least 8 characters.');
-    if (password !== confirmPassword)
+    }
+    if (password !== confirmPassword) {
       return res.status(400).send('Passwords do not match.');
-    if (await User.findByEmail(email.trim().toLowerCase()))
+    }
+
+    if (await User.findByEmail(email)) {
       return res.status(409).send('Email already registered.');
-    if (await User.findByStudentId(studentId.trim()))
+    }
+    if (await User.findByStudentId(studentId)) {
       return res.status(409).send('Student ID already registered.');
+    }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    await User.create({
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      studentId: studentId.trim(),
-      passwordHash,
-    });
+    await User.create({ fullName, email, studentId, passwordHash });
 
-    res.redirect('/login');
-  } catch (err) { next(err); }
-};
+    return res.redirect('/login');
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).send('Email or student ID already registered.');
+    }
+    next(error);
+  }
+}
 
-const login = async (req, res, next) => {
+async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
-    const user = await User.findByEmail((email || '').trim().toLowerCase());
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    const user = email ? await User.findByEmail(email) : null;
 
-    // one message for both cases, so attackers can't tell which part was wrong
-    if (!user || !user.is_active || !(await bcrypt.compare(password || '', user.password_hash)))
+    if (!user || !user.is_active ||
+        !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).send('Invalid email or password.');
+    }
 
-    req.session.regenerate((err) => {
-      if (err) return next(err);
+    const destination = HOME[String(user.role || '').toUpperCase()];
+    if (!destination) {
+      return res.status(403).send('This account does not have an application role.');
+    }
+
+    req.session.regenerate(error => {
+      if (error) return next(error);
+
       req.session.user = {
         id: user.id,
         name: user.full_name,
         fullName: user.full_name,
         email: user.email,
         studentId: user.student_id,
-        role: user.role
+        role: String(user.role).toUpperCase()
       };
-      res.redirect(HOME[user.role]);
-    });
-  } catch (err) { next(err); }
-};
 
-const logout = (req, res) => {
-  req.session.destroy(() => {
-    res.clearCookie('queueless.sid');
-    res.redirect('/login');
+      return res.redirect(destination);
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+function logout(req, res, next) {
+  if (!req.session) return res.redirect('/login');
+
+  req.session.destroy(error => {
+    if (error) return next(error);
+    res.clearCookie('queueless.sid', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production'
+    });
+    return res.redirect('/login');
   });
-};
+}
 
 module.exports = {
   register,
   login,
   logout
-}
+};

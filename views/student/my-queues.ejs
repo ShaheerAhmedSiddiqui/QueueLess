@@ -109,7 +109,7 @@
                         <td class="text-end">
                             <a
                                 class="table-action"
-                                href="/student/queue-status?token=<%= encodeURIComponent(queue.token_number) %>">
+                                href="/student/queue-status?token=<%= encodeURIComponent(queue.token_number) %><%= previewSuffix ? '&preview=1' : '' %>">
                                 View <i class="bi bi-arrow-up-right"></i>
                             </a>
                         </td>

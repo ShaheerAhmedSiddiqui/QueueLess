@@ -1,71 +1,67 @@
-
 const express = require('express');
 
+const adminAccess = require('../middleware/adminAccess');
 const { requireAuth } = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/roleMiddleware');
 
-const { getDashboard } = require('../controllers/adminController');
+const adminController = require('../controllers/adminController');
+const adminCounterController = require('../controllers/adminCounterController');
 
 const {
-    listUsers,
-    changeUserStatus,
-    createStaff,
-    reassignStaff
+  listUsers,
+  changeUserStatus,
+  createStaff,
+  reassignStaff
 } = require('../controllers/adminUserController');
 
 const {
-    listServices,
-    createService,
-    editService,
-    changeServiceStatus
+  listServices,
+  createService,
+  editService,
+  changeServiceStatus
 } = require('../controllers/adminServiceController');
 
 const {
-    listQueues,
-    showQueueDetails
+  listQueues,
+  showQueueDetails
 } = require('../controllers/adminQueueController');
 
 const {
-    getQueueSummary,
-    getDailyReport,
-    getServiceReport
+  getQueueSummary,
+  getDailyReport,
+  getServiceReport
 } = require('../controllers/adminReportController');
 
 const router = express.Router();
+const api = express.Router();
 
-// Admin authentication and authorization
-router.use(requireAuth, requireRole('ADMIN'));
+api.use(requireAuth, requireRole('ADMIN'));
 
-// Dashboard
-router.get('/dashboard', getDashboard);
+api.get('/users', listUsers);
+api.post('/users/staff', createStaff);
+api.patch('/users/:id/status', changeUserStatus);
+api.patch('/users/:id/service', reassignStaff);
 
-// User Management
-router.get('/users', listUsers);
-router.post('/users/staff', createStaff);
-router.patch('/users/:id/status', changeUserStatus);
-router.patch('/users/:id/service', reassignStaff);
+api.get('/services', listServices);
+api.post('/services', createService);
+api.put('/services/:id', editService);
+api.patch('/services/:id/status', changeServiceStatus);
 
-// Services Management
-router.get('/services', listServices);
-router.post('/services', createService);
-router.put('/services/:id', editService);
-router.patch('/services/:id/status', changeServiceStatus);
+api.get('/counters', adminCounterController.listCounters);
+api.post('/counters', adminCounterController.createCounter);
+api.patch('/counters/:id/status', adminCounterController.changeCounterStatus);
 
-// Queue Management
-router.get('/queues', listQueues);
-router.get('/queues/:id', showQueueDetails);
+api.get('/queues', listQueues);
+api.get('/queues/:id', showQueueDetails);
 
-// Reports & Analytics
-router.get('/reports/summary', getQueueSummary);
-router.get('/reports/daily', getDailyReport);
-router.get('/reports/services', getServiceReport);
-const express = require('express');
-const adminAccess = require('../middleware/adminAccess');
-const adminController = require('../controllers/adminController');
+api.get('/reports/summary', getQueueSummary);
+api.get('/reports/daily', getDailyReport);
+api.get('/reports/services', getServiceReport);
 
+router.use('/api', api);
 
+// Server-rendered administration pages.
 router.use(adminAccess);
-
 router.get('/dashboard', adminController.dashboard);
 router.get('/users', adminController.users);
 router.get('/services', adminController.services);

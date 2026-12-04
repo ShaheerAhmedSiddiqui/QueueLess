@@ -1,5 +1,4 @@
-
-const db = require('../../config/database');
+const { pool } = require('../../config/database');
 
 class AdminActivityLog {
   static async create({
@@ -15,7 +14,7 @@ class AdminActivityLog {
       VALUES (?, ?, ?, ?, ?)
     `;
 
-    const [result] = await db.query(sql, [
+    const [result] = await pool.query(sql, [
       adminUserId,
       action,
       entityType,
@@ -27,21 +26,24 @@ class AdminActivityLog {
   }
 
   static async getRecent(limit = 50) {
-    const sql = `
-      SELECT
-        id,
-        admin_user_id,
-        action,
-        entity_type,
-        entity_id,
-        details,
-        created_at
-      FROM admin_activity_logs
-      ORDER BY created_at DESC
-      LIMIT ?
-    `;
+    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+    const [rows] = await pool.query(
+      `SELECT
+        log.id,
+        log.admin_user_id,
+        log.action,
+        log.entity_type,
+        log.entity_id,
+        log.details,
+        log.created_at,
+        admin.full_name AS admin_name
+       FROM admin_activity_logs log
+       LEFT JOIN users admin ON admin.id = log.admin_user_id
+       ORDER BY log.created_at DESC
+       LIMIT ?`,
+      [safeLimit]
+    );
 
-    const [rows] = await db.query(sql, [limit]);
     return rows;
   }
 }

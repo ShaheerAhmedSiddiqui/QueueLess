@@ -76,7 +76,7 @@
         </p>
     </div>
 
-    <a class="btn btn-mint" href="/student/services">
+    <a class="btn btn-mint" href="/student/services<%= previewSuffix %>">
         <i class="bi bi-plus-lg me-2"></i>Join a queue
     </a>
 </div>
@@ -137,7 +137,7 @@
 
                 <% if (currentQueue) { %>
                     <a class="text-link"
-                       href="/student/queue-status?token=<%= encodeURIComponent(currentQueue.token_number) %>">
+                       href="/student/queue-status?token=<%= encodeURIComponent(currentQueue.token_number) %><%= previewSuffix ? '&preview=1' : '' %>">
                         View details <i class="bi bi-arrow-up-right"></i>
                     </a>
                 <% } %>
@@ -208,7 +208,7 @@
                         </small>
 
                         <a class="btn btn-dark-soft btn-sm"
-                           href="/student/queue-status?token=<%= encodeURIComponent(currentQueue.token_number) %>">
+                           href="/student/queue-status?token=<%= encodeURIComponent(currentQueue.token_number) %><%= previewSuffix ? '&preview=1' : '' %>">
                             Track queue <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                     </div>
@@ -223,7 +223,7 @@
                     </div>
                     <h3>No active queue</h3>
                     <p>You haven't joined any active queue yet.</p>
-                    <a class="btn btn-mint mt-2" href="/student/services">
+                    <a class="btn btn-mint mt-2" href="/student/services<%= previewSuffix %>">
                         Browse services
                     </a>
                 </div>
@@ -241,14 +241,14 @@
                     <span class="section-kicker">QUICK ACCESS</span>
                     <h2>Find a service</h2>
                 </div>
-                <a class="text-link" href="/student/services">All services</a>
+                <a class="text-link" href="/student/services<%= previewSuffix %>">All services</a>
             </div>
 
             <div class="quick-service-list">
 
                 <% serviceList.slice(0, 4).forEach(function(service) { %>
 
-                    <a class="quick-service" href="/student/services">
+                    <a class="quick-service" href="/student/services<%= previewSuffix %>">
                         <span class="service-icon-small">
                             <i class="bi <%= service.icon || 'bi-building' %>"></i>
                         </span>
@@ -287,7 +287,7 @@
                     <h2>Recent queue history</h2>
                 </div>
 
-                <a class="text-link" href="/student/history">
+                <a class="text-link" href="/student/history<%= previewSuffix %>">
                     View history <i class="bi bi-arrow-up-right"></i>
                 </a>
             </div>
@@ -348,8 +348,3 @@
 
 </div>
 
-<script>
-document.querySelectorAll('.progress-bar[data-width]').forEach(function (bar) {
-    bar.style.width = bar.dataset.width + '%';
-});
-</script>

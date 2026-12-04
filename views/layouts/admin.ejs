@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#222831">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title><%= title %> | QueueLess</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,9 +33,9 @@
       </header>
       <main class="dashboard-content">
         <% if (demoMode) { %>
-          <div class="demo-notice"><i class="bi bi-info-circle-fill"></i><span><strong>Development preview:</strong> All displayed records and metrics are fictional. Management forms and controls are not connected to write endpoints.</span></div>
+          <div class="demo-notice"><i class="bi bi-info-circle-fill"></i><span><strong>Development preview:</strong> All displayed records are fictional. Write actions are disabled.</span></div>
         <% } else { %>
-          <div class="role-data-note"><i class="bi bi-database-exclamation"></i><span>Administration views are prepared. Live management data and write operations are not connected yet.</span></div>
+          <div class="role-data-note"><i class="bi bi-database-check"></i><span>Live records are loaded from MySQL. Changes are sent to protected administration endpoints.</span></div>
         <% } %>
         <%- body %>
       </main>

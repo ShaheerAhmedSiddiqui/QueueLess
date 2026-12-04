@@ -12,12 +12,19 @@ const studentRoutes = require('./routes/studentRoutes');
 const staffRoutes = require('./routes/staffRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
-const viewLocals = require('./config/viewLocals');
+const viewLocals = require('./config/viewlocals');
+const csrfProtection = require('./middleware/csrfProtection');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
-const { testConnection } = require('./config/database');
+const { pool, testConnection } = require('./config/database');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const isProduction = process.env.NODE_ENV === 'production';
+const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'development-only-change-this-secret');
+
+if (!sessionSecret) {
+  throw new Error('SESSION_SECRET must be configured when NODE_ENV=production.');
+}
 
 app.engine('ejs', ejsMate);
 app.set('view engine', 'ejs');
@@ -42,24 +49,26 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(session({
   name: 'queueless.sid',
-  secret: process.env.SESSION_SECRET || 'development-only-change-this-secret',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 1000 * 60 * 60 * 4
+    secure: isProduction,
+    maxAge: Number(process.env.SESSION_MAX_AGE_MS || 1000 * 60 * 60 * 4)
   }
 }));
 
 app.use(viewLocals);
+app.use(csrfProtection);
 
 app.use('/', pageRoutes);
 app.use('/', authRoutes);
 app.use('/student', studentRoutes);
 app.use('/admin', adminRoutes);
 app.use('/staff', staffRoutes);
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', app: 'QueueLess' });
 });
@@ -71,14 +80,28 @@ if (require.main === module) {
   async function startServer() {
     try {
       await testConnection();
-      app.listen(PORT, () => {
-        console.log(`QueueLess is running at http://localhost:${PORT}`);
+      const server = app.listen(PORT, () => {
+        console.log('QueueLess is running at http://localhost:' + PORT);
       });
+
+      const shutdown = async () => {
+        server.close(async () => {
+          try {
+            await pool.end();
+          } finally {
+            process.exit(0);
+          }
+        });
+      };
+
+      process.once('SIGINT', shutdown);
+      process.once('SIGTERM', shutdown);
     } catch (error) {
       console.error('Database connection failed:', error.message);
       process.exit(1);
     }
   }
+
   startServer();
 }
 
