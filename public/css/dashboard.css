@@ -1074,3 +1074,18 @@
         height: auto !important
     }
 }
+
+/* Logout is a POST form so the session-changing action can use CSRF protection. */
+.sidebar-logout-form {
+    margin: 0;
+}
+
+.sidebar-logout-form .sidebar-logout {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

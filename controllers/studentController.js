@@ -64,6 +64,7 @@ function render(req, res, view, title, activePage, extra = {}) {
     history: previewHistory,
     activeQueues: [],
     demoMode,
+    previewSuffix: demoMode ? '?preview=1' : '',
     pageCss: extra.pageCss || null,
     pageScript: extra.pageScript || null,
     ...data

@@ -1,14 +1,10 @@
 const AdminCounter = require('../models/models/AdminCounter');
+const { recordAdminActivity } = require('../services/adminAuditService');
 
 async function listCounters(req, res, next) {
   try {
     const counters = await AdminCounter.getAllCounters();
-
-    return res.json({
-      success: true,
-      count: counters.length,
-      counters
-    });
+    return res.json({ success: true, count: counters.length, counters });
   } catch (error) {
     next(error);
   }
@@ -28,6 +24,12 @@ async function createCounter(req, res, next) {
     }
 
     const counterId = await AdminCounter.createCounter({ name, serviceId });
+    await recordAdminActivity(req, {
+      action: 'COUNTER_CREATED',
+      entityType: 'COUNTER',
+      entityId: counterId,
+      details: 'Created counter ' + name + ' for service ' + serviceId
+    });
 
     return res.status(201).json({
       success: true,
@@ -38,7 +40,6 @@ async function createCounter(req, res, next) {
     if (error.message === 'Active service not found') {
       return res.status(404).json({ success: false, message: error.message });
     }
-
     next(error);
   }
 }
@@ -56,13 +57,16 @@ async function changeCounterStatus(req, res, next) {
     }
 
     const updated = await AdminCounter.updateCounterStatus(id, isOpen);
-
     if (!updated) {
-      return res.status(404).json({
-        success: false,
-        message: 'Counter not found.'
-      });
+      return res.status(404).json({ success: false, message: 'Counter not found.' });
     }
+
+    await recordAdminActivity(req, {
+      action: isOpen ? 'COUNTER_OPENED' : 'COUNTER_CLOSED',
+      entityType: 'COUNTER',
+      entityId: id,
+      details: 'Counter ' + (isOpen ? 'opened' : 'closed')
+    });
 
     return res.json({
       success: true,
