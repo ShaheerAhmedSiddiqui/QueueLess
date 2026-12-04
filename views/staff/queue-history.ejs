@@ -1,0 +1,12 @@
+<% layout('layouts/staff') -%>
+<div class="page-intro"><p class="page-kicker">SERVICE RECORDS</p><h1>Queue history</h1><p class="page-subtitle">Review token activity for counters assigned to your staff account.</p></div>
+<section class="content-card">
+  <div class="table-toolbar mb-3"><div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search token or service..." data-table-search="staffHistoryTable"></div>
+    <select class="form-select service-filter" data-table-filter="staffHistoryTable" data-filter-column="4" aria-label="Filter by status"><option value="">All statuses</option><option>Completed</option><option>Skipped</option><option>Cancelled</option></select>
+  </div>
+  <div class="table-responsive"><table class="table ql-table align-middle mb-0" id="staffHistoryTable"><thead><tr><th>Token</th><th>Service</th><th>Date</th><th>Start time</th><th>Status</th><th>Duration</th></tr></thead><tbody>
+    <% history.forEach(row => { %><tr><td class="table-token"><%= row.token %></td><td><%= row.service %></td><td><%= row.date %></td><td><%= row.start %></td><td><span class="status-badge <%= row.status === 'Completed' ? 'status-completed' : 'status-paused' %>"><span></span><%= row.status %></span></td><td><%= row.duration %></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (!history.length) { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-clock-history"></i></div><h3>No history available</h3><p>Records will appear once staff queue actions are connected.</p></div><% } %>
+  <div class="table-footer"><span><%= history.length %> records shown</span><span class="sample-caption">History should remain limited to authorized staff assignments.</span></div>
+</section>

@@ -1,0 +1,61 @@
+/* Shared Staff and Administrator dashboard refinements. */
+.role-sidebar { overflow-y: auto; }
+.role-sidebar .sidebar-brand { padding-bottom: 28px; }
+.role-sidebar .sidebar-nav { gap: 4px; }
+.sidebar-role-card { margin-top: auto; padding: 15px; display: grid; gap: 6px; border: 1px solid rgba(255,255,255,.11); border-radius: 14px; background: rgba(255,255,255,.045); }
+.sidebar-role-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 3px; border-radius: 10px; background: rgba(143,227,207,.16); color: var(--dash-mint); }
+.sidebar-role-card strong { color: #fff; font-size: .78rem; }
+.sidebar-role-card small { color: #aeb8b5; font-size: .68rem; line-height: 1.5; }
+.role-context-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #e4eee9; border-radius: 999px; background: #f5fbf8; color: #4e816f; font-size: .7rem; font-weight: 800; }
+.role-data-note { display: flex; gap: 10px; margin-bottom: 24px; padding: 11px 14px; border: 1px solid #e7e9ed; border-radius: 11px; background: #f7f8fa; color: #66727d; font-size: .78rem; }
+.role-data-note i { color: #687987; }
+.staff-current-token, .staff-control-token { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 20px; border: 1px solid #dcefe8; border-radius: 15px; background: linear-gradient(135deg,#f5fcf9,#edf8f4); }
+.staff-token-number { margin: 5px 0; color: #222831; font: 800 2.45rem/1.1 'Manrope',sans-serif; letter-spacing: -.06em; }
+.staff-current-token strong { display: block; color: #34413a; font-size: .88rem; }
+.staff-current-token p, .staff-control-token p { color: #83908a; font-size: .73rem; }
+.staff-current-icon { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 17px; background: #8fe3cf; color: #222831; font-size: 1.6rem; }
+.staff-control-token { display: block; margin-bottom: 14px; }
+.staff-control-token h3 { margin: 9px 0 3px; color: #29332e; font: 800 1.05rem 'Manrope',sans-serif; }
+.staff-action-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.staff-action-grid .btn { white-space: normal; }
+.queue-order { display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: #e9f8f2; color: #347b67; font-weight: 800; }
+.assignment-summary { display: grid; gap: 4px; }
+.assignment-summary span { color: #8a9690; font-size: .68rem; }
+.assignment-summary strong { color: #29332e; font: 800 .98rem 'Manrope',sans-serif; }
+.admin-quick-links { display: grid; }
+.admin-quick-links a { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #edf0ee; }
+.admin-quick-links a:last-child { border-bottom: 0; }
+.admin-quick-links a > i:first-child { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #e9f8f3; color: #438b77; }
+.admin-quick-links a > i:last-child { margin-left: auto; color: #9aa49f; font-size: .75rem; }
+.admin-quick-links span { display: grid; gap: 2px; }
+.admin-quick-links strong { color: #303b35; font-size: .78rem; }
+.admin-quick-links small { color: #8b9590; font-size: .67rem; }
+.admin-bar-row { display: grid; gap: 8px; margin: 14px 0; }
+.admin-bar-row > div:first-child { display: flex; justify-content: space-between; gap: 10px; }
+.admin-bar-row strong { color: #3b4741; font-size: .75rem; }
+.admin-bar-row span { color: #89948e; font-size: .68rem; }
+.admin-bar-track { overflow: hidden; height: 8px; border-radius: 99px; background: #edf2ef; }
+.admin-bar-track span { display: block; height: 100%; border-radius: inherit; background: #83d9c2; }
+.activity-list { display: grid; }
+.activity-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1ef; }
+.activity-row:last-child { border-bottom: 0; }
+.activity-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: #73cdb3; box-shadow: 0 0 0 4px #e9f8f2; }
+.activity-row div { display: grid; gap: 2px; }
+.activity-row strong { color: #344039; font-size: .77rem; }
+.activity-row small, .activity-row time { color: #8b9690; font-size: .68rem; }
+.activity-row time { margin-left: auto; white-space: nowrap; }
+.admin-description { min-width: 200px; white-space: normal !important; }
+.report-bars { display: flex; align-items: end; justify-content: space-around; gap: 13px; min-height: 220px; padding: 20px 5px 0; }
+.report-bar-column { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: end; gap: 8px; height: 205px; }
+.report-bar-column > span { color: #7c8982; font-size: .67rem; }
+.report-bar-track { display: flex; align-items: end; width: min(100%,42px); height: 155px; overflow: hidden; border-radius: 8px 8px 3px 3px; background: #eff5f2; }
+.report-bar-track i { display: block; width: 100%; border-radius: 8px 8px 0 0; background: #83d9c2; }
+.report-bar-column small { color: #8b9690; font-size: .67rem; }
+.settings-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 0; border-top: 1px solid #edf0ee; }
+.settings-toggle-row div:first-child { display: grid; gap: 3px; }
+.settings-toggle-row strong { color: #344039; font-size: .79rem; }
+.settings-toggle-row small { color: #8b9690; font-size: .69rem; }
+.role-feedback { position: fixed; right: 22px; bottom: 22px; z-index: 2000; max-width: min(420px,calc(100vw - 30px)); padding: 12px 15px; border: 1px solid #cce8dd; border-radius: 12px; background: #f1fbf7; color: #315e50; box-shadow: 0 12px 35px rgba(34,40,49,.12); font-size: .8rem; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s; }
+.role-feedback.is-visible { opacity: 1; transform: translateY(0); }
+@media(max-width:991.98px) { .role-sidebar { transform: translateX(-100%); transition: transform .22s ease; box-shadow: 15px 0 45px rgba(0,0,0,.13); } .role-sidebar.is-open { transform: translateX(0); } }
+@media(max-width:575.98px) { .staff-action-grid { grid-template-columns: 1fr; } .staff-current-token { align-items: flex-start; } .role-context-chip { display: none; } .report-bars { gap: 7px; } .activity-row { align-items: flex-start; flex-wrap: wrap; } .activity-row time { margin-left: 21px; } }

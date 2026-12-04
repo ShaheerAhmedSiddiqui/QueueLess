@@ -1,0 +1,21 @@
+<aside class="student-sidebar role-sidebar" id="roleSidebar" aria-label="<%= roleLabel %> navigation">
+  <div class="sidebar-brand">
+    <a class="brand-lockup" href="/<%= role.toLowerCase() %>/dashboard<%= previewSuffix %>">
+      <span class="brand-mark">Q</span><span>Queue<span class="brand-accent">Less</span></span>
+    </a>
+  </div>
+  <div class="sidebar-label">WORKSPACE</div>
+  <nav class="sidebar-nav">
+    <% navItems.forEach(function(item) { %>
+      <a class="sidebar-link <%= activePage === item.page ? 'active' : '' %>" href="<%= item.href + previewSuffix %>">
+        <i class="bi <%= item.icon %>"></i><span><%= item.label %></span>
+      </a>
+    <% }); %>
+  </nav>
+  <div class="sidebar-role-card">
+    <span class="sidebar-role-icon"><i class="bi <%= role === 'ADMIN' ? 'bi-shield-check' : 'bi-headset' %>"></i></span>
+    <strong><%= role === 'ADMIN' ? 'System administration' : 'Service operations' %></strong>
+    <small><%= role === 'ADMIN' ? 'Manage the QueueLess workspace.' : 'Keep campus services moving.' %></small>
+  </div>
+  <a class="sidebar-link sidebar-logout" href="/logout"><i class="bi bi-box-arrow-left"></i><span>Log out</span></a>
+</aside>
