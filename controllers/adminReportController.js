@@ -1,5 +1,5 @@
 
-const AdminReport = require('../models/AdminReport');
+const AdminReport = require('../models/models/AdminReport');
 
 // Overall queue summary
 async function getQueueSummary(req, res, next) {

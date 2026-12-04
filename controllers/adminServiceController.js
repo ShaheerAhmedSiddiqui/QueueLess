@@ -1,5 +1,5 @@
 
-const AdminService = require('../models/AdminService');
+const AdminService = require('../models/models/AdminService');
 
 // Get all services
 async function listServices(req, res, next) {

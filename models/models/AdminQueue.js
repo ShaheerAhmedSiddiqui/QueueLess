@@ -1,5 +1,5 @@
 
-const { pool } = require('../config/database');
+const { pool } = require('../../config/database');
 
 // Get all queue tokens for admin monitoring
 async function getAllQueues(status = 'ALL') {

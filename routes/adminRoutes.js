@@ -8,7 +8,9 @@ const { getDashboard } = require('../controllers/adminController');
 
 const {
     listUsers,
-    changeUserStatus
+    changeUserStatus,
+    createStaff,
+    reassignStaff
 } = require('../controllers/adminUserController');
 
 const {
@@ -39,7 +41,9 @@ router.get('/dashboard', getDashboard);
 
 // User Management
 router.get('/users', listUsers);
+router.post('/users/staff', createStaff);
 router.patch('/users/:id/status', changeUserStatus);
+router.patch('/users/:id/service', reassignStaff);
 
 // Services Management
 router.get('/services', listServices);

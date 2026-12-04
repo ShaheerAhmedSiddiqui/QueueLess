@@ -1,5 +1,5 @@
 
-const { pool } = require('../config/database');
+const { pool } = require('../../config/database');
 
 // Get overall queue report
 async function getQueueSummary() {

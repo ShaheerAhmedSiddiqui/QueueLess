@@ -8,6 +8,7 @@ const ejsMate = require('ejs-mate');
 const pageRoutes = require("./routes/pageRoutes");
 const studentRoutes = require("./routes/studentRoutes")
 const adminRoutes = require('./routes/adminRoutes');
+const staffRoutes = require('./routes/staffRoutes');
 const viewLocals = require('./config/viewLocals');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
@@ -55,6 +56,7 @@ app.use('/', pageRoutes);
 app.use('/', authRoutes);
 app.use('/student', studentRoutes);
 app.use('/admin', adminRoutes);
+app.use('/staff', staffRoutes);
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', app: 'QueueLess' });
 });

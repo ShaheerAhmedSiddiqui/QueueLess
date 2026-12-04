@@ -1,5 +1,5 @@
 
-const { pool } = require('../config/database');
+const { pool } = require('../../config/database');
 
 // Get statistics for the admin dashboard
 async function getDashboardStats() {

@@ -1,5 +1,5 @@
 
-const { pool } = require('../config/database');
+const { pool } = require('../../config/database');
 
 // Get all services
 async function getAllServices() {

@@ -1,5 +1,5 @@
 
-const db = require('../config/database');
+const db = require('../../config/database');
 
 class AdminActivityLog {
   static async create({

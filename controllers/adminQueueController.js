@@ -1,5 +1,5 @@
 
-const AdminQueue = require('../models/AdminQueue');
+const AdminQueue = require('../models/models/AdminQueue');
 
 // Get all queues with optional status filter
 async function listQueues(req, res, next) {

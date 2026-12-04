@@ -1,5 +1,5 @@
 
-const Admin = require('../models/Admin');
+const Admin = require('../models/models/Admin');
 
 // Display admin dashboard
 async function getDashboard(req, res, next) {
