@@ -1,3 +1,23 @@
+
+const Admin = require('../models/models/Admin');
+
+// Display admin dashboard
+async function getDashboard(req, res, next) {
+    try {
+        const stats = await Admin.getDashboardStats();
+
+        return res.render('admin/dashboard', {
+            title: 'Admin Dashboard',
+            stats
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports = {
+    getDashboard
+};
 const adminNav = [
   { label: 'Dashboard', page: 'dashboard', href: '/admin/dashboard', icon: 'bi-grid-1x2' },
   { label: 'Users', page: 'users', href: '/admin/users', icon: 'bi-people' },

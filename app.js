@@ -58,9 +58,8 @@ app.use(viewLocals);
 app.use('/', pageRoutes);
 app.use('/', authRoutes);
 app.use('/student', studentRoutes);
-app.use('/staff', staffRoutes);
 app.use('/admin', adminRoutes);
-
+app.use('/staff', staffRoutes);
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', app: 'QueueLess' });
 });
