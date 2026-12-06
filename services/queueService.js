@@ -15,7 +15,7 @@ async function joinQueue(studentId, serviceId) {
         throw new Error('Service not found');
     }
 
-    if (!service.is_active) {
+    if (!service.available) {
         throw new Error('This service is currently unavailable');
     }
 

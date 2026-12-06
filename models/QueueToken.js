@@ -21,6 +21,25 @@ async function createToken(studentId, serviceId) {
             throw new Error('Service is unavailable');
         }
 
+        // Lock a staffed, open counter while admitting the new token. A service
+        // with no active staff must not collect requests that nobody can serve.
+        const [staffedCounters] = await connection.query(
+            `SELECT c.id
+             FROM counters c
+             JOIN staff_assignments sa ON sa.counter_id = c.id AND sa.is_active = 1
+             JOIN users staff ON staff.id = sa.staff_id
+               AND staff.role = 'STAFF' AND staff.is_active = 1
+             WHERE c.service_id = ? AND c.is_open = 1
+             ORDER BY c.id ASC
+             LIMIT 1
+             FOR UPDATE`,
+            [serviceId]
+        );
+
+        if (!staffedCounters.length) {
+            throw new Error('Service is unavailable');
+        }
+
         const serviceCode = services[0].code;
 
         // Prevent duplicate active queues
