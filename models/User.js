@@ -1,5 +1,5 @@
 
-const { pool } = require('../config/database');
+const { pool } = require("../config/database");
 
 async function findByEmail(email) {
   const [rows] = await pool.query(
