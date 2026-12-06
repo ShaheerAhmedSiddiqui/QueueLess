@@ -1,7 +1,8 @@
 const User = require('../models/User');
 
 function isApiRequest(req) {
-  return /(^|\\/)api\\//.test(req.originalUrl || req.path || '');
+  const url = req.originalUrl || req.path || '';
+  return url.includes('/api/');
 }
 
 function rejectSession(req, res, next) {

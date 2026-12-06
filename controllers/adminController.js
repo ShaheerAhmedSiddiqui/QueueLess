@@ -236,7 +236,7 @@ async function counters(req, res, next) {
         name: counter.name,
         service: counter.service_name,
         serviceId: counter.service_id,
-        staff: counter.staff_name || 'Unassigned',
+        staff: counter.staff_names || 'Unassigned',
         isOpen: counter.is_open,
         status: counter.is_open ? 'Open' : 'Closed'
       })),

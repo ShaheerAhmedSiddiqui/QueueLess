@@ -1,4 +1,5 @@
 const { pool } = require('../config/database');
+const { isServiceAcceptingRequests } = require('../services/serviceAvailability');
 
 const serviceIcons = {
   SA: 'bi-people',
@@ -44,7 +45,7 @@ async function getAllServices() {
       ...service,
       is_active: Boolean(service.is_active),
       active_counters: activeCounters,
-      available: Boolean(service.is_active) && activeCounters > 0,
+      available: isServiceAcceptingRequests(service.is_active, activeCounters),
       icon: serviceIcons[service.code] || 'bi-building',
       queue: Number(service.queue || 0),
       wait: null
@@ -71,7 +72,7 @@ async function getServiceById(id) {
     ...service,
     is_active: Boolean(service.is_active),
     active_counters: activeCounters,
-    available: Boolean(service.is_active) && activeCounters > 0
+    available: isServiceAcceptingRequests(service.is_active, activeCounters)
   };
 }
 
