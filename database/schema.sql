@@ -37,9 +37,11 @@ CREATE TABLE IF NOT EXISTS staff_assignments (
   counter_id BIGINT UNSIGNED NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   assigned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  active_staff_id BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN is_active = 1 THEN staff_id ELSE NULL END) STORED,
   CONSTRAINT fk_assignments_staff FOREIGN KEY (staff_id) REFERENCES users(id),
   CONSTRAINT fk_assignments_counter FOREIGN KEY (counter_id) REFERENCES counters(id),
-  UNIQUE KEY uq_staff_counter (staff_id, counter_id)
+  UNIQUE KEY uq_staff_counter (staff_id, counter_id),
+  UNIQUE KEY uq_one_active_assignment_per_staff (active_staff_id)
 );
 
 CREATE TABLE IF NOT EXISTS queue_tokens (
@@ -58,7 +60,8 @@ CREATE TABLE IF NOT EXISTS queue_tokens (
   CONSTRAINT fk_tokens_counter FOREIGN KEY (counter_id) REFERENCES counters(id),
   UNIQUE KEY uq_service_token (service_id, token_number),
   INDEX idx_queue_service_status (service_id, status, joined_at),
-  INDEX idx_queue_student_status (student_id, status)
+  INDEX idx_queue_student_status (student_id, status),
+  INDEX idx_queue_counter_status (counter_id, status)
 );
 
 CREATE TABLE IF NOT EXISTS queue_history (
@@ -109,3 +112,13 @@ INSERT IGNORE INTO services (name, code, description) VALUES
 ('Examination Office', 'EX', 'Examination forms, results and academic records.'),
 ('IT Support', 'IT', 'Help with university systems and technology.'),
 ('Document Verification', 'DV', 'Academic document verification requests.');
+
+
+-- Give every seeded service one open counter so administrators can assign staff.
+-- A service will not accept student tokens until an active staff account is assigned.
+INSERT INTO counters (service_id, name)
+SELECT s.id, 'Counter 01'
+FROM services s
+WHERE NOT EXISTS (
+  SELECT 1 FROM counters c WHERE c.service_id = s.id
+);

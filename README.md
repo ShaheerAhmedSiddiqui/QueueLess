@@ -1,6 +1,6 @@
 # QueueLess — Virtual Queue Management System
 
-QueueLess is a web-based virtual queue management system for university services. Students can register, view available services, join a queue, receive a token, and follow its status. Staff manage tokens for their assigned service, while administrators manage users, services, counters, assignments, and reports.
+QueueLess is a web-based virtual queue management system for university services. Students register, choose an office, receive a virtual queue token, and track their place without standing in a physical line. Staff can process tokens only for their assigned university service and counter. Administrators oversee users, services, counters, staff assignments, queue activity, and reports.
 
 ## Technology
 
@@ -16,11 +16,11 @@ QueueLess is a web-based virtual queue management system for university services
 QueueLess/
 ├── config/                 # MySQL pool and view locals
 ├── controllers/            # HTTP controllers
-├── database/               # SQL schema and development seed script
-├── middleware/             # Authentication, role access, CSRF, errors
+├── database/               # SQL schema, migrations, and development seed script
+├── middleware/             # Authentication, active-account and role access, CSRF, errors
 ├── models/                 # Student and Admin/Staff database models
 ├── routes/                 # Public, authentication, student, staff, admin routes
-├── services/               # Queue business logic
+├── services/               # Queue and availability business logic
 ├── public/                 # CSS, JavaScript, and images
 ├── views/                  # EJS pages, layouts, and partials
 ├── scripts/                # Repository checks
@@ -48,13 +48,13 @@ QueueLess/
 
 2. Create a local environment file:
 
-   ```bash
-   copy .env.example .env
+   ```powershell
+   Copy-Item .env.example .env
    ```
 
-   Update `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to match your MySQL installation. The example uses port `3307`, matching the local XAMPP setup used during development. Set a long random `SESSION_SECRET`. Do not commit `.env`.
+   Update `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to match your MySQL installation. Set a long random `SESSION_SECRET`. Do not commit `.env`.
 
-3. Initialize the schema by running `database/schema.sql` in MySQL Workbench or the MySQL command line. The script creates `queueless_db` and the required tables and default university services.
+3. Initialize a new database by running `database/schema.sql` in MySQL Workbench or the MySQL command line. It creates the database, tables, six university services, and one open `Counter 01` for each service. A service is shown as available to students only when it is active and has at least one open counter assigned to an active staff account.
 
 4. Optionally seed a development administrator and staff account:
 
@@ -62,7 +62,7 @@ QueueLess/
    npm run db:seed
    ```
 
-   This requires `SEED_DEFAULT_PASSWORD` in `.env`, and is disabled when `NODE_ENV=production`. It creates `admin@queueless.local` and `staff@queueless.local` if they do not already exist, and attempts to assign the staff account to an open counter for the first active service. Use the configured seed password to sign in.
+   This requires `SEED_DEFAULT_PASSWORD` in `.env` and is disabled when `NODE_ENV=production`. It creates `admin@queueless.local` and `staff@queueless.local` if they do not already exist, and assigns the development staff account to the first active service. Use the configured seed password to sign in. For the other five services, create and assign staff through Admin → User Management / Staff Assignments.
 
 5. Check database connectivity and start the application:
 
@@ -73,49 +73,57 @@ QueueLess/
 
    Open [http://localhost:3000](http://localhost:3000).
 
-The application checks its MySQL connection before listening. If startup fails, verify that MySQL is running, the database schema has been imported, and the environment values are correct.
+The application checks its MySQL connection before listening. If startup fails, verify that MySQL is running, the schema has been imported, and the environment values are correct.
 
-## Role routes
+### Updating an existing database
 
-| Role | Page routes | API routes |
-|---|---|---|
-| Student | `/student/dashboard`, `/student/services`, `/student/my-queues`, `/student/queue-status`, `/student/history`, `/student/profile` | Student form actions under `/student` |
-| Staff | `/staff/dashboard`, `/staff/queue-management`, `/staff/queue-history`, `/staff/profile` | `/staff/api/dashboard`, `/staff/api/queues`, `/staff/api/queues/:id/status` |
-| Admin | `/admin/dashboard`, `/admin/users`, `/admin/services`, `/admin/counters`, `/admin/staff-assignments`, `/admin/queue-monitor`, `/admin/reports`, `/admin/settings` | Admin JSON endpoints are under `/admin/api` |
+The updated `schema.sql` is for new installations. For an existing QueueLess database created before the staff-assignment constraint was added, first take a database backup, then run `database/migrations/001_enforce_staff_assignment_and_counter_indexes.sql` exactly once. The migration keeps the latest active assignment for any staff member with multiple active rows, enforces one active assignment per staff account, adds the counter/status index, and creates any missing service counters. Do not run this migration on a newly initialized database because the updated schema already contains these changes.
 
-Admin and Staff page requests require a signed-in account with the correct role. Development UI previews can be opened with `?preview=1` when `NODE_ENV` is not `production`; previews use fictional records and do not permit writes. The preview query is not an authentication bypass for APIs.
+## Core role workflows
 
-## Queue lifecycle
+| Role | Responsibilities |
+|---|---|
+| Student | Register/login, browse available services, join one active service queue, view token/status/position/people ahead, and follow current/next token progress. |
+| Staff | View and process the shared queue for their one assigned service; once a token is claimed by a counter, only that counter can process it. |
+| Administrator | View student/staff accounts, enable/disable accounts, provision staff, assign/reassign staff services, manage services/counters, monitor tokens, and view activity/reports. |
 
-A student joins a service and receives a token in `WAITING` state. Staff can call it (`CALLED`), start service (`SERVING`), complete it (`COMPLETED`), or skip eligible waiting/called tokens (`SKIPPED`). Eligible students' tokens can be cancelled (`CANCELLED`). Staff transitions are performed in a database transaction and recorded in `queue_history`.
+Admin and Staff page requests and all protected APIs check the current database account status and role, not only the role saved in an old browser session. Inactive accounts or accounts whose role changed are signed out on their next protected request. A staff member is allowed one active assignment at a time. Multiple staff members may share a counter, but that counter can have only one token in the CALLED/SERVING state at a time.
+
+Development UI previews can be opened with `?preview=1` when `NODE_ENV` is not `production`; previews use fictional sample records and do not permit writes. The preview query is not an authentication bypass for APIs.
+
+## Queue lifecycle and tracking
+
+A student receives a token in `WAITING` state. Staff can call it (`CALLED`), start service (`SERVING`), complete it (`COMPLETED`), or skip eligible waiting/called tokens (`SKIPPED`). Queue transitions run in a database transaction and are recorded in `queue_history`.
+
+The student tracker refreshes every 15 seconds. Position counts earlier tokens in `WAITING`, `CALLED`, or `SERVING` states. It shows the currently called/served token(s) and the next waiting token. The estimated wait uses average service duration from valid completed requests in the last 30 days and is displayed only after at least three samples exist. Until then, the UI explicitly says there is not enough data; it does not guess an ETA.
 
 ## Checks and tests
 
-Run the JavaScript syntax scan and focused middleware tests:
+Run syntax and automated tests:
 
 ```bash
 npm run check
 npm test
 ```
 
-Check the database connection with:
+Check database connectivity:
 
 ```bash
 npm run db:check
 ```
 
-The middleware tests do not require a running MySQL instance. End-to-end role workflows should be verified against a separate development/test database.
+The automated tests cover middleware checks, account revocation, queue position/ETA calculations, service availability, staff service scoping, and counter active-token protection. Run database-backed/browser end-to-end checks using a separate development/test database before deployment.
 
-## Security notes
+## Security and known deployment considerations
 
 - Passwords are stored as bcrypt hashes.
-- Protected pages and APIs enforce authentication and role authorization.
+- Protected pages and APIs verify authentication, current database account status, and role.
 - State-changing requests require a session-bound CSRF token.
-- SQL statements use parameterized values.
+- Queue state changes use database transactions and parameterized SQL.
 - Helmet supplies security headers.
 - Production startup requires an explicitly configured `SESSION_SECRET`.
 
-The current application uses express-session's in-memory store. Before production deployment, configure a persistent session store and production cookie settings for the deployment environment. Password reset, email delivery, persistent global settings, and report export are not implemented yet.
+The current application uses express-session's in-memory store. Before production deployment, configure a persistent session store and production cookie settings. Password reset, email delivery, persistent global settings, and report export are not implemented. Admin report average-wait presentation and global settings are also still limited; the live student token estimate is implemented from service completion history.
 
 ## Development notes
 

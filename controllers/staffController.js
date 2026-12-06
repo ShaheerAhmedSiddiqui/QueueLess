@@ -250,11 +250,14 @@ async function updateQueueStatusApi(req, res, next) {
     });
   } catch (error) {
     if (error.message === 'Invalid queue action' ||
-        error.message === 'This action is not allowed for the current queue status') {
+        error.message === 'This action is not allowed for the current queue status' ||
+        error.message === 'Counter already has an active token') {
       return res.status(409).json({ success: false, message: error.message });
     }
-    if (error.message === 'No active service assignment found' ||
-        error.message === 'Queue token not found in your assigned service') {
+    if (error.message === 'No active service assignment found') {
+      return res.status(403).json({ success: false, message: error.message });
+    }
+    if (error.message === 'Queue token not found in your assigned service') {
       return res.status(404).json({ success: false, message: error.message });
     }
     next(error);

@@ -7,6 +7,7 @@ const {
   myQueues,
   service,
   queueStatus,
+  queueStatusData,
   stdhistory,
   joinQueue
 } = require('../controllers/studentController');
@@ -19,6 +20,7 @@ router.post('/profile', updateProfile);
 router.post('/change-password', changePassword);
 router.get('/my-queues', myQueues);
 router.get('/services', service);
+router.get('/queue-status/data', queueStatusData);
 router.get('/queue-status', queueStatus);
 router.get('/history', stdhistory);
 router.post('/join-queue', joinQueue);

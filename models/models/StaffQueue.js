@@ -100,10 +100,13 @@ async function updateQueueStatus(staffId, queueId, action) {
        FROM staff_assignments sa
        JOIN counters c ON sa.counter_id = c.id
        JOIN services s ON c.service_id = s.id
+       JOIN users staff ON staff.id = sa.staff_id
+         AND staff.role = 'STAFF' AND staff.is_active = 1
        WHERE sa.staff_id = ?
          AND sa.is_active = 1
          AND c.is_open = 1
          AND s.is_active = 1
+       ORDER BY sa.assigned_at DESC, sa.id DESC
        LIMIT 1
        FOR UPDATE`,
       [staffId]
@@ -114,6 +117,16 @@ async function updateQueueStatus(staffId, queueId, action) {
     }
 
     const assignment = assignments[0];
+
+    // Lock the counter row so staff sharing a counter cannot call two tokens
+    // concurrently, even when they have separate assignment rows.
+    const [openCounters] = await connection.query(
+      'SELECT id FROM counters WHERE id = ? AND is_open = 1 FOR UPDATE',
+      [assignment.counter_id]
+    );
+    if (!openCounters.length) {
+      throw new Error('No active service assignment found');
+    }
 
     const [tokens] = await connection.query(
       `SELECT id, status, counter_id
@@ -126,12 +139,28 @@ async function updateQueueStatus(staffId, queueId, action) {
     );
 
     if (!tokens.length) {
-      throw new Error('Queue token not found in your assigned counter');
+      throw new Error('Queue token not found in your assigned service');
     }
 
     const token = tokens[0];
     if (!actionConfig.from.includes(token.status)) {
       throw new Error('This action is not allowed for the current queue status');
+    }
+
+    if (action === 'CALL' || action === 'START_SERVING') {
+      const [activeTokens] = await connection.query(
+        `SELECT id
+         FROM queue_tokens
+         WHERE counter_id = ?
+           AND status IN ('CALLED', 'SERVING')
+           AND id <> ?
+         LIMIT 1
+         FOR UPDATE`,
+        [assignment.counter_id, queueId]
+      );
+      if (activeTokens.length) {
+        throw new Error('Counter already has an active token');
+      }
     }
 
     let updateQuery = `

@@ -1,23 +1,27 @@
 const { pool } = require('../../config/database');
 
 async function getAllCounters() {
-  const [rows] = await pool.query(`
-    SELECT
-      c.id,
-      c.name,
-      c.service_id,
-      c.is_open,
-      s.name AS service_name,
-      staff.id AS staff_id,
-      staff.full_name AS staff_name
-    FROM counters c
-    JOIN services s ON s.id = c.service_id
-    LEFT JOIN staff_assignments sa
-      ON sa.counter_id = c.id AND sa.is_active = 1
-    LEFT JOIN users staff
-      ON staff.id = sa.staff_id AND staff.role = 'STAFF'
-    ORDER BY s.name ASC, c.name ASC
-  `);
+  const [rows] = await pool.query(
+    `
+      SELECT
+        c.id,
+        c.name,
+        c.service_id,
+        c.is_open,
+        s.name AS service_name,
+        GROUP_CONCAT(DISTINCT staff.full_name ORDER BY staff.full_name SEPARATOR ', ') AS staff_names
+      FROM counters c
+      JOIN services s ON s.id = c.service_id
+      LEFT JOIN staff_assignments sa
+        ON sa.counter_id = c.id AND sa.is_active = 1
+      LEFT JOIN users staff
+        ON staff.id = sa.staff_id
+        AND staff.role = 'STAFF'
+        AND staff.is_active = 1
+      GROUP BY c.id, c.name, c.service_id, c.is_open, s.name
+      ORDER BY s.name ASC, c.name ASC
+    `
+  );
 
   return rows.map(counter => ({
     ...counter,
@@ -31,9 +35,7 @@ async function createCounter({ name, serviceId }) {
     [serviceId]
   );
 
-  if (!services.length) {
-    throw new Error('Active service not found');
-  }
+  if (!services.length) throw new Error('Active service not found');
 
   const [result] = await pool.query(
     'INSERT INTO counters (service_id, name) VALUES (?, ?)',
@@ -52,8 +54,4 @@ async function updateCounterStatus(id, isOpen) {
   return result.affectedRows > 0;
 }
 
-module.exports = {
-  getAllCounters,
-  createCounter,
-  updateCounterStatus
-};
+module.exports = { getAllCounters, createCounter, updateCounterStatus };

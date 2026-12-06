@@ -12,7 +12,12 @@ async function getQueueSummary() {
             SUM(status = 'SERVING') AS servingQueues,
             SUM(status = 'COMPLETED') AS completedQueues,
             SUM(status = 'CANCELLED') AS cancelledQueues,
-            SUM(status = 'SKIPPED') AS skippedQueues
+            SUM(status = 'SKIPPED') AS skippedQueues,
+            AVG(CASE
+              WHEN called_at IS NOT NULL AND called_at > joined_at
+              THEN TIMESTAMPDIFF(SECOND, joined_at, called_at)
+              ELSE NULL
+            END) AS averageWaitSeconds
 
         FROM queue_tokens
     `);
@@ -20,7 +25,7 @@ async function getQueueSummary() {
     return Object.fromEntries(
         Object.entries(rows[0]).map(([key, value]) => [
             key,
-            Number(value || 0)
+            key === 'averageWaitSeconds' && value === null ? null : Number(value || 0)
         ])
     );
 }

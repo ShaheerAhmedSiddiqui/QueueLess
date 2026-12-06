@@ -13,6 +13,12 @@ async function getAllServices() {
       (SELECT COUNT(*)
        FROM counters c
        WHERE c.service_id = s.id) AS counters,
+      (SELECT COUNT(DISTINCT c.id)
+       FROM counters c
+       JOIN staff_assignments sa ON sa.counter_id = c.id AND sa.is_active = 1
+       JOIN users staff ON staff.id = sa.staff_id
+         AND staff.role = 'STAFF' AND staff.is_active = 1
+       WHERE c.service_id = s.id AND c.is_open = 1) AS staffed_open_counters,
       (SELECT COUNT(*)
        FROM queue_tokens q
        WHERE q.service_id = s.id
@@ -25,6 +31,8 @@ async function getAllServices() {
     ...service,
     is_active: Boolean(service.is_active),
     counters: Number(service.counters || 0),
+    staffed_open_counters: Number(service.staffed_open_counters || 0),
+    available: Boolean(service.is_active) && Number(service.staffed_open_counters || 0) > 0,
     waiting: Number(service.waiting || 0)
   }));
 }
