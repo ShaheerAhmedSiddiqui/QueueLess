@@ -25,7 +25,7 @@ async function getQueueSummary() {
     return Object.fromEntries(
         Object.entries(rows[0]).map(([key, value]) => [
             key,
-            Number(value || 0)
+            key === 'averageWaitSeconds' && value === null ? null : Number(value || 0)
         ])
     );
 }
