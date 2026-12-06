@@ -157,7 +157,9 @@ async function dashboard(req, res, next) {
       activeQueues: Number(stats.waitingQueues || 0) + Number(stats.calledQueues || 0) + Number(stats.servingQueues || 0),
       waiting: Number(stats.waitingQueues || 0),
       completed: Number(stats.completedQueues || 0),
-      averageWait: '—'
+      averageWait: stats.averageWaitSeconds == null
+        ? '—'
+        : Math.max(1, Math.round(stats.averageWaitSeconds / 60)) + ' min'
     };
 
     const recentActivity = logs.map(log => ({
@@ -171,7 +173,9 @@ async function dashboard(req, res, next) {
       services: services.map(service => ({
         name: service.name,
         waiting: service.waiting,
-        counters: service.counters
+        counters: service.counters,
+        available: service.available,
+        staffedCounters: service.staffed_open_counters
       })),
       recentActivity
     }));
@@ -194,6 +198,7 @@ async function users(req, res, next) {
         id: user.id,
         name: user.full_name,
         email: user.email,
+        studentId: user.student_id || '—',
         role: user.role,
         isActive: user.is_active,
         status: user.is_active ? 'Active' : 'Inactive',
@@ -215,7 +220,7 @@ async function services(req, res, next) {
       services: rows.map(service => ({
         ...service,
         isActive: service.is_active,
-        status: service.is_active ? 'Active' : 'Paused'
+        status: !service.is_active ? 'Paused' : (service.available ? 'Available' : 'No active staff')
       }))
     }));
   } catch (error) {
@@ -326,7 +331,9 @@ async function reports(req, res, next) {
         served: Number(summary.totalQueues || 0),
         completed: Number(summary.completedQueues || 0),
         cancelled: Number(summary.cancelledQueues || 0),
-        avgWait: '—',
+        avgWait: summary.averageWaitSeconds == null
+          ? '—'
+          : Math.max(1, Math.round(summary.averageWaitSeconds / 60)) + ' min',
         daily
       },
       services

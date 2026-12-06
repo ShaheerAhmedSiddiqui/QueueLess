@@ -1,6 +1,6 @@
 <% layout('layouts/admin') -%>
-<div class="page-intro d-flex flex-wrap justify-content-between align-items-end gap-3"><div><p class="page-kicker">PERFORMANCE OVERVIEW</p><h1>Reports & analytics</h1><p class="page-subtitle">Review queue volume and service performance for the selected period.</p></div><button class="btn btn-dark-soft" type="button" data-preview-notice="Report export is not implemented yet. No file was generated."><i class="bi bi-download me-2"></i>Export report</button></div>
-<section class="content-card mb-4"><div class="d-flex flex-wrap align-items-end gap-3"><div><label class="form-label" for="reportFrom">From date</label><input class="form-control" type="date" id="reportFrom"></div><div><label class="form-label" for="reportTo">To date</label><input class="form-control" type="date" id="reportTo"></div><button class="btn btn-mint" type="button" data-preview-notice="Date filtering will be wired to report queries when the analytics backend is ready.">Apply range</button><span class="sample-caption">Preview period is illustrative.</span></div></section>
+<div class="page-intro d-flex flex-wrap justify-content-between align-items-end gap-3"><div><p class="page-kicker">PERFORMANCE OVERVIEW</p><h1>Reports & analytics</h1><p class="page-subtitle">Review queue volume and service performance across the recent seven-day window.</p></div></div>
+
 <% if (reportData) { %>
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-xl-3"><div class="mini-summary-card"><span>Total tokens</span><strong><%= reportData.served %></strong></div></div>
