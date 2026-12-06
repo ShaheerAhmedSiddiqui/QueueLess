@@ -129,3 +129,67 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInput?.addEventListener('input', filterQueues);
   filterQueues();
 });
+
+
+// Refresh an authenticated student's queue tracker without reloading the page.
+document.addEventListener('DOMContentLoaded', () => {
+  const tracker = document.querySelector('[data-queue-tracker]');
+  if (!tracker) return;
+
+  const endpoint = tracker.dataset.endpoint;
+  const statusBadge = document.getElementById('queueStatusBadge');
+  const updateText = document.getElementById('queueLastUpdated');
+  let requestInProgress = false;
+
+  const setText = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  };
+
+  async function refreshQueue() {
+    if (requestInProgress) return;
+    requestInProgress = true;
+    try {
+      const response = await fetch(endpoint, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.success || !payload.queue) {
+        throw new Error(payload.message || 'Queue progress could not be refreshed.');
+      }
+
+      const queue = payload.queue;
+      const status = String(queue.status || 'UNKNOWN').toUpperCase();
+      setText('queueStatusLabel', status.replace(/_/g, ' '));
+      setText('queuePosition', queue.position == null ? '—' : queue.position);
+      setText('queueAhead', queue.ahead == null ? '—' : queue.ahead);
+      setText('queueNowServing', queue.nowServingTokens || 'No token called yet');
+      setText('queueNextToken', queue.nextTokenNumber || '—');
+
+      if (queue.estimatedWaitMinutes == null) {
+        setText('queueEstimatedWait', 'Not enough data');
+        setText('queueEstimateNote', 'Based on recent completed requests');
+      } else if (queue.estimatedWaitMinutes === 0) {
+        setText('queueEstimatedWait', 'Ready when called');
+        setText('queueEstimateNote', 'Your turn is ready or in progress');
+      } else {
+        setText('queueEstimatedWait', '~' + queue.estimatedWaitMinutes + ' min');
+        setText('queueEstimateNote', 'Approximate service estimate');
+      }
+
+      if (statusBadge) {
+        statusBadge.className = 'status-badge status-' + status.toLowerCase();
+      }
+      if (updateText) {
+        updateText.textContent = 'Updated ' + new Date(queue.updatedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    } catch (error) {
+      if (updateText) updateText.textContent = 'Refresh unavailable';
+    } finally {
+      requestInProgress = false;
+    }
+  }
+
+  window.setInterval(refreshQueue, 15000);
+});

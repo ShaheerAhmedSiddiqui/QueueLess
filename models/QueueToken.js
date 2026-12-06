@@ -1,5 +1,6 @@
 
 const { pool } = require('../config/database');
+const { calculateQueueTracking } = require('../services/queueMetrics');
 
 // Create a new queue token
 async function createToken(studentId, serviceId) {
@@ -120,7 +121,7 @@ async function getActiveQueues(studentId) {
                 SELECT COUNT(*)
                 FROM queue_tokens ahead
                 WHERE ahead.service_id = q.service_id
-                AND ahead.status = 'WAITING'
+                AND ahead.status IN ('WAITING', 'CALLED', 'SERVING')
                 AND (
                     ahead.joined_at < q.joined_at
                     OR (
@@ -141,7 +142,7 @@ async function getActiveQueues(studentId) {
     return rows.map(row => ({
         ...row,
         ahead: Number(row.ahead),
-        position: row.status === 'WAITING'
+        position: ['WAITING', 'CALLED', 'SERVING'].includes(row.status)
             ? Number(row.ahead) + 1
             : null
     }));
@@ -192,31 +193,76 @@ async function getQueuePosition(tokenId, studentId) {
                 SELECT COUNT(*)
                 FROM queue_tokens ahead
                 WHERE ahead.service_id = q.service_id
-                AND ahead.status = 'WAITING'
-                AND (
+                  AND ahead.status IN ('WAITING', 'CALLED', 'SERVING')
+                  AND (
                     ahead.joined_at < q.joined_at
-                    OR (
-                        ahead.joined_at = q.joined_at
-                        AND ahead.id < q.id
-                    )
-                )
-            ) AS ahead
+                    OR (ahead.joined_at = q.joined_at AND ahead.id < q.id)
+                  )
+            ) AS ahead,
+            (
+                SELECT COUNT(DISTINCT c.id)
+                FROM counters c
+                JOIN staff_assignments sa ON sa.counter_id = c.id AND sa.is_active = 1
+                JOIN users staff ON staff.id = sa.staff_id
+                  AND staff.role = 'STAFF' AND staff.is_active = 1
+                WHERE c.service_id = q.service_id AND c.is_open = 1
+            ) AS active_counters,
+            (
+                SELECT COUNT(*)
+                FROM queue_tokens completed
+                WHERE completed.service_id = q.service_id
+                  AND completed.status = 'COMPLETED'
+                  AND completed.service_started_at IS NOT NULL
+                  AND completed.completed_at > completed.service_started_at
+                  AND completed.completed_at >= NOW() - INTERVAL 30 DAY
+            ) AS completed_samples,
+            (
+                SELECT AVG(TIMESTAMPDIFF(SECOND, completed.service_started_at, completed.completed_at))
+                FROM queue_tokens completed
+                WHERE completed.service_id = q.service_id
+                  AND completed.status = 'COMPLETED'
+                  AND completed.service_started_at IS NOT NULL
+                  AND completed.completed_at > completed.service_started_at
+                  AND completed.completed_at >= NOW() - INTERVAL 30 DAY
+            ) AS average_service_seconds,
+            (
+                SELECT GROUP_CONCAT(serving.token_number ORDER BY serving.counter_id ASC SEPARATOR ', ')
+                FROM queue_tokens serving
+                WHERE serving.service_id = q.service_id
+                  AND serving.status IN ('CALLED', 'SERVING')
+            ) AS now_serving_tokens,
+            (
+                SELECT next_token.token_number
+                FROM queue_tokens next_token
+                WHERE next_token.service_id = q.service_id
+                  AND next_token.status = 'WAITING'
+                ORDER BY next_token.joined_at ASC, next_token.id ASC
+                LIMIT 1
+            ) AS next_token_number
          FROM queue_tokens q
-         WHERE q.id = ?
-         AND q.student_id = ?`,
+         WHERE q.id = ? AND q.student_id = ?
+         LIMIT 1`,
         [tokenId, studentId]
     );
 
-    if (!rows.length) {
-        return null;
-    }
+    if (!rows.length) return null;
+
+    const row = rows[0];
+    const tracking = calculateQueueTracking({
+        status: row.status,
+        ahead: row.ahead,
+        activeCounters: row.active_counters,
+        completedSamples: row.completed_samples,
+        averageServiceSeconds: row.average_service_seconds
+    });
 
     return {
-        status: rows[0].status,
-        ahead: Number(rows[0].ahead),
-        position: rows[0].status === 'WAITING'
-            ? Number(rows[0].ahead) + 1
-            : null
+        status: row.status,
+        ...tracking,
+        activeCounters: Number(row.active_counters || 0),
+        completedSamples: Number(row.completed_samples || 0),
+        nowServingTokens: row.now_serving_tokens || null,
+        nextTokenNumber: row.next_token_number || null
     };
 }
 

@@ -266,6 +266,9 @@ const queueStatus = async (req, res, next) => {
       status: position.status,
       position: position.position,
       ahead: position.ahead,
+      estimatedWaitMinutes: position.estimatedWaitMinutes,
+      nowServingTokens: position.nowServingTokens,
+      nextTokenNumber: position.nextTokenNumber,
       serviceName: serviceRecord ? serviceRecord.name : 'Unknown service',
       joinedAt: token.joined_at
     };
@@ -278,6 +281,50 @@ const queueStatus = async (req, res, next) => {
     next(err);
   }
 };
+
+async function queueStatusData(req, res, next) {
+  try {
+    const studentId = req.session?.user?.id;
+    if (!studentId) {
+      return res.status(401).json({ success: false, message: 'Sign in to view this queue.' });
+    }
+
+    const tokenNumber = String(req.query.token || '').trim();
+    if (!tokenNumber) {
+      return res.status(400).json({ success: false, message: 'Queue token is required.' });
+    }
+
+    const token = await QueueToken.getTokenByNumber(tokenNumber, studentId);
+    if (!token) {
+      return res.status(404).json({ success: false, message: 'Queue token not found.' });
+    }
+
+    const [tracking, serviceRecord] = await Promise.all([
+      QueueToken.getQueuePosition(token.id, studentId),
+      Service.getServiceById(token.service_id)
+    ]);
+    if (!tracking) {
+      return res.status(404).json({ success: false, message: 'Queue token not found.' });
+    }
+
+    return res.json({
+      success: true,
+      queue: {
+        token: token.token_number,
+        status: tracking.status,
+        position: tracking.position,
+        ahead: tracking.ahead,
+        estimatedWaitMinutes: tracking.estimatedWaitMinutes,
+        nowServingTokens: tracking.nowServingTokens,
+        nextTokenNumber: tracking.nextTokenNumber,
+        serviceName: serviceRecord ? serviceRecord.name : 'Unknown service',
+        updatedAt: new Date().toISOString()
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 const stdhistory = async (req, res, next) => {
   try {
@@ -333,6 +380,7 @@ module.exports = {
   myQueues,
   service,
   queueStatus,
+  queueStatusData,
   stdhistory,
   joinQueue,
   updateProfile,
