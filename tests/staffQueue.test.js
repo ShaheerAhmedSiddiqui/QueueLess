@@ -19,8 +19,8 @@ test('staff queue listing is scoped to the assigned service and counter', async 
 
     await StaffQueue.getServiceQueues(51, 'ALL');
 
-    assert.match(capturedSql, /WHERE q\\.service_id = \\?/);
-    assert.match(capturedSql, /q\\.counter_id IS NULL OR q\\.counter_id = \\?/);
+    assert.match(capturedSql, /WHERE q\.service_id = \?/);
+    assert.match(capturedSql, /q\.counter_id IS NULL OR q\.counter_id = \?/);
     assert.deepEqual(capturedParams, [4, 19]);
   } finally {
     pool.query = originalQuery;
