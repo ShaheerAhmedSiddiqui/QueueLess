@@ -4,31 +4,28 @@ const { pool } = require('../config/database');
 const Staff = require('../models/models/Staff');
 const StaffQueue = require('../models/models/StaffQueue');
 
-const originalQuery = pool.query;
-const originalGetConnection = pool.getConnection;
-const originalAssignment = Staff.getStaffAssignment;
-
-test.afterEach(() => {
-  pool.query = originalQuery;
-  pool.getConnection = originalGetConnection;
-  Staff.getStaffAssignment = originalAssignment;
-});
-
 test('staff queue listing is scoped to the assigned service and counter', async () => {
-  let capturedSql = '';
-  let capturedParams = null;
-  Staff.getStaffAssignment = async () => ({ service_id: 4, counter_id: 19, service_name: 'Examination Office' });
-  pool.query = async (sql, params) => {
-    capturedSql = sql;
-    capturedParams = params;
-    return [[], []];
-  };
+  const originalQuery = pool.query;
+  const originalAssignment = Staff.getStaffAssignment;
+  try {
+    let capturedSql = '';
+    let capturedParams = null;
+    Staff.getStaffAssignment = async () => ({ service_id: 4, counter_id: 19, service_name: 'Examination Office' });
+    pool.query = async (sql, params) => {
+      capturedSql = sql;
+      capturedParams = params;
+      return [[], []];
+    };
 
-  await StaffQueue.getServiceQueues(51, 'ALL');
+    await StaffQueue.getServiceQueues(51, 'ALL');
 
-  assert.match(capturedSql, /WHERE q\.service_id = \?/);
-  assert.match(capturedSql, /q\.counter_id IS NULL OR q\.counter_id = \?/);
-  assert.deepEqual(capturedParams, [4, 19]);
+    assert.match(capturedSql, /WHERE q\\.service_id = \\?/);
+    assert.match(capturedSql, /q\\.counter_id IS NULL OR q\\.counter_id = \\?/);
+    assert.deepEqual(capturedParams, [4, 19]);
+  } finally {
+    pool.query = originalQuery;
+    Staff.getStaffAssignment = originalAssignment;
+  }
 });
 
 function makeConnection({ tokenRows = [{ id: 101, status: 'WAITING', counter_id: null }], activeRows = [] } = {}) {
@@ -57,27 +54,37 @@ function makeConnection({ tokenRows = [{ id: 101, status: 'WAITING', counter_id:
 }
 
 test('staff cannot transition a token outside the assigned service', async () => {
-  const connection = makeConnection({ tokenRows: [] });
-  pool.getConnection = async () => connection;
+  const originalGetConnection = pool.getConnection;
+  try {
+    const connection = makeConnection({ tokenRows: [] });
+    pool.getConnection = async () => connection;
 
-  await assert.rejects(
-    StaffQueue.updateQueueStatus(51, 999, 'CALL'),
-    /Queue token not found in your assigned service/
-  );
-  assert.equal(connection.committed, false);
-  assert.equal(connection.rolledBack, true);
-  assert.equal(connection.queries.some(query => query.sql.includes('UPDATE queue_tokens')), false);
+    await assert.rejects(
+      StaffQueue.updateQueueStatus(51, 999, 'CALL'),
+      /Queue token not found in your assigned service/
+    );
+    assert.equal(connection.committed, false);
+    assert.equal(connection.rolledBack, true);
+    assert.equal(connection.queries.some(query => query.sql.includes('UPDATE queue_tokens')), false);
+  } finally {
+    pool.getConnection = originalGetConnection;
+  }
 });
 
 test('counter refuses a second active called or serving token', async () => {
-  const connection = makeConnection({ activeRows: [{ id: 88 }] });
-  pool.getConnection = async () => connection;
+  const originalGetConnection = pool.getConnection;
+  try {
+    const connection = makeConnection({ activeRows: [{ id: 88 }] });
+    pool.getConnection = async () => connection;
 
-  await assert.rejects(
-    StaffQueue.updateQueueStatus(51, 101, 'CALL'),
-    /Counter already has an active token/
-  );
-  assert.equal(connection.committed, false);
-  assert.equal(connection.rolledBack, true);
-  assert.equal(connection.queries.some(query => query.sql.includes('UPDATE queue_tokens')), false);
+    await assert.rejects(
+      StaffQueue.updateQueueStatus(51, 101, 'CALL'),
+      /Counter already has an active token/
+    );
+    assert.equal(connection.committed, false);
+    assert.equal(connection.rolledBack, true);
+    assert.equal(connection.queries.some(query => query.sql.includes('UPDATE queue_tokens')), false);
+  } finally {
+    pool.getConnection = originalGetConnection;
+  }
 });
