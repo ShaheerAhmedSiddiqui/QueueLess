@@ -3,12 +3,13 @@ const express = require('express');
 const staffAccess = require('../middleware/staffAccess');
 const { requireAuth } = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/roleMiddleware');
+const requireActiveAccount = require('../middleware/activeAccount');
 const staffController = require('../controllers/staffController');
 
 const router = express.Router();
 const api = express.Router();
 
-api.use(requireAuth, requireRole('STAFF'));
+api.use(requireAuth, requireActiveAccount, requireRole('STAFF'));
 api.get('/dashboard', staffController.dashboardApi);
 api.get('/queues', staffController.listQueuesApi);
 api.patch('/queues/:id/status', staffController.updateQueueStatusApi);

@@ -1,4 +1,5 @@
 const { requireRole } = require('./roleMiddleware');
+const requireActiveAccount = require('./activeAccount');
 
 module.exports = (req, res, next) => {
   if (process.env.NODE_ENV !== 'production' && req.query.preview === '1') {
@@ -10,9 +11,10 @@ module.exports = (req, res, next) => {
   req.session.demoStudent = false;
   res.locals.demoMode = false;
 
-  if (!req.session?.user) {
-    return res.redirect('/login');
-  }
+  if (!req.session?.user) return res.redirect('/login');
 
-  return requireRole('STUDENT')(req, res, next);
+  return requireActiveAccount(req, res, error => {
+    if (error) return next(error);
+    return requireRole('STUDENT')(req, res, next);
+  });
 };

@@ -3,6 +3,7 @@ const express = require('express');
 const adminAccess = require('../middleware/adminAccess');
 const { requireAuth } = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/roleMiddleware');
+const requireActiveAccount = require('../middleware/activeAccount');
 
 const adminController = require('../controllers/adminController');
 const adminCounterController = require('../controllers/adminCounterController');
@@ -35,7 +36,7 @@ const {
 const router = express.Router();
 const api = express.Router();
 
-api.use(requireAuth, requireRole('ADMIN'));
+api.use(requireAuth, requireActiveAccount, requireRole('ADMIN'));
 
 api.get('/users', listUsers);
 api.post('/users/staff', createStaff);

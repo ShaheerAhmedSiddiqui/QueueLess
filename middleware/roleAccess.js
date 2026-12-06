@@ -1,4 +1,5 @@
 const { requireRole } = require('./roleMiddleware');
+const requireActiveAccount = require('./activeAccount');
 
 // Preview is deliberately read-only and must never be available in production.
 module.exports = (role, sessionFlag) => (req, res, next) => {
@@ -11,9 +12,10 @@ module.exports = (role, sessionFlag) => (req, res, next) => {
   req.session[sessionFlag] = false;
   res.locals.demoMode = false;
 
-  if (!req.session?.user) {
-    return res.redirect('/login');
-  }
+  if (!req.session?.user) return res.redirect('/login');
 
-  return requireRole(role)(req, res, next);
+  return requireActiveAccount(req, res, error => {
+    if (error) return next(error);
+    return requireRole(role)(req, res, next);
+  });
 };

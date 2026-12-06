@@ -17,6 +17,14 @@ async function findById(id) {
   return rows[0] || null;
 }
 
+async function getAuthState(id) {
+  const [rows] = await pool.query(
+    'SELECT id, role, is_active FROM users WHERE id = ? LIMIT 1',
+    [id]
+  );
+  return rows[0] || null;
+}
+
 async function findByStudentId(studentId) {
   const [rows] = await pool.query(
     'SELECT id FROM users WHERE student_id = ?',
@@ -52,6 +60,7 @@ async function updatePassword(id, passwordHash) {
 module.exports = {
   findByEmail,
   findById,
+  getAuthState,
   findByStudentId,
   create,
   updateProfile,
