@@ -269,7 +269,8 @@ async function staffAssignments(req, res, next) {
         serviceId: row.service_id,
         service: row.service_name,
         counter: row.counter_name,
-        status: 'Active'
+        staffIsActive: row.staff_is_active,
+        status: row.staff_is_active ? 'Active' : 'Account inactive'
       })),
       services
     }));
