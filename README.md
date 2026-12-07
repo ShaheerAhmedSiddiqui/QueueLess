@@ -101,10 +101,18 @@ QueueLess is an Express/EJS application and can be deployed directly to Vercel w
    | `SESSION_SECRET` | Generated random secret |
    | `SESSION_MAX_AGE_MS` | `14400000` |
 
-   Set `DB_SSL_CA` only when your provider supplies a custom CA certificate. Do not add `SEED_DEFAULT_PASSWORD` to production; the seed script intentionally refuses to run in production.
+   Set `DB_SSL_CA` only when your provider supplies a custom CA certificate. Do not add `SEED_DEFAULT_PASSWORD` to production; the development seed script intentionally refuses to run in production.
 
-5. Deploy. Vercel serves files from `public/` through its CDN, so the application disables Express's `express.static()` middleware on Vercel while keeping it enabled for local development.
-6. After deployment, open `/health` and verify that it returns `{"status":"ok","app":"QueueLess"}`. Then test registration/login, CSRF-protected actions, student queue joining/cancellation, staff queue processing, and administrator operations using the hosted database.
+5. Create the first administrator from a trusted local terminal, using the same `DB_*` environment values that point to the hosted database. Set `NODE_ENV=production`, `BOOTSTRAP_ADMIN_CONFIRM=CREATE_INITIAL_ADMIN`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, and a unique `BOOTSTRAP_ADMIN_PASSWORD` of at least 12 characters, then run:
+
+   ```bash
+   npm run db:bootstrap-admin
+   ```
+
+   This one-time command uses a MySQL named lock and refuses to create an account if any administrator already exists. Run it locally only; do not add the `BOOTSTRAP_ADMIN_*` values to Vercel. Remove those temporary variables after it succeeds. Sign in with this admin, then create staff accounts and assign them to counters. The script does not create a default password or staff account.
+
+6. Deploy. Vercel serves files from `public/` through its CDN, so the application disables Express's `express.static()` middleware on Vercel while keeping it enabled for local development.
+7. After deployment, open `/health` and verify that it returns `{"status":"ok","app":"QueueLess"}`. Then test registration/login, CSRF-protected actions, student queue joining/cancellation, staff queue processing, and administrator operations using the hosted database.
 
 Vercel's Express deployment runs as a serverless function. Use an externally hosted MySQL database and the persistent session table; do not rely on local files or in-memory sessions for user data. Check the hosting and database providers' current free-tier limits, connection limits, TLS requirements, and network allow-list rules before choosing a provider. A free hosting tier is suitable for a student demonstration, but it does not by itself guarantee production availability or backups.
 
