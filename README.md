@@ -77,7 +77,7 @@ The application checks its MySQL connection before listening. If startup fails, 
 
 ### Deploying on Vercel
 
-QueueLess is an Express/EJS application and can be deployed directly to Vercel without converting it to Next.js or adding an `api/` wrapper. Vercel detects the root `app.js` Express entry point and the exported application. Keep the repository root as the Vercel project root; leave custom build and output-directory settings empty so Vercel can use its Express detection.
+QueueLess is an Express/EJS application and can be deployed directly to Vercel without converting it to Next.js or adding an `api/` wrapper. Vercel detects the root `app.js` Express entry point and the exported application. The included `vercel.json` explicitly bundles `views/**/*.ejs` so EJS layouts and partials are available at runtime. Keep the repository root as the Vercel project root; leave custom build and output-directory settings empty so Vercel can use its Express detection.
 
 ### Before the first production deployment
 
