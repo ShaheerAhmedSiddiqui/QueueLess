@@ -75,14 +75,48 @@ QueueLess/
 
 The application checks its MySQL connection before listening. If startup fails, verify that MySQL is running, the schema has been imported, and the environment values are correct.
 
-### Updating an existing database
+### Deploying on Vercel
+
+QueueLess is an Express/EJS application and can be deployed directly to Vercel without converting it to Next.js or adding an `api/` wrapper. Vercel detects the root `app.js` Express entry point and the exported application. Keep the repository root as the Vercel project root; leave custom build and output-directory settings empty so Vercel can use its Express detection.
+
+### Before the first production deployment
+
+1. Create a MySQL 8-compatible database on a host reachable from Vercel. Do not use `127.0.0.1`, `localhost`, or the MySQL server running on your development laptop.
+2. Import `database/schema.sql` into the hosted database. For an existing database, take a backup and apply any pending migrations in numeric order. Migration 003 is required for persistent production sessions.
+3. Create a long, unique `SESSION_SECRET`. For example, generate one locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+4. In Vercel, import the GitHub repository and select the `main` branch. Add these Production environment variables in Project Settings → Environment Variables:
+
+   | Variable | Value |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `TRUST_PROXY` | `1` |
+   | `DB_HOST` | Hostname supplied by the MySQL provider |
+   | `DB_PORT` | Provider port (usually `3306`) |
+   | `DB_USER` | Database user |
+   | `DB_PASSWORD` | Database password |
+   | `DB_NAME` | Database name |
+   | `DB_CONNECTION_LIMIT` | Start with `2` or `3` |
+   | `DB_SSL` | `true` when required by the provider; otherwise `false` |
+   | `DB_SSL_REJECT_UNAUTHORIZED` | `true` |
+   | `SESSION_SECRET` | Generated random secret |
+   | `SESSION_MAX_AGE_MS` | `14400000` |
+
+   Set `DB_SSL_CA` only when your provider supplies a custom CA certificate. Do not add `SEED_DEFAULT_PASSWORD` to production; the seed script intentionally refuses to run in production.
+
+5. Deploy. Vercel serves files from `public/` through its CDN, so the application disables Express's `express.static()` middleware on Vercel while keeping it enabled for local development.
+6. After deployment, open `/health` and verify that it returns `{"status":"ok","app":"QueueLess"}`. Then test registration/login, CSRF-protected actions, student queue joining/cancellation, staff queue processing, and administrator operations using the hosted database.
+
+Vercel's Express deployment runs as a serverless function. Use an externally hosted MySQL database and the persistent session table; do not rely on local files or in-memory sessions for user data. Check the hosting and database providers' current free-tier limits, connection limits, TLS requirements, and network allow-list rules before choosing a provider. A free hosting tier is suitable for a student demonstration, but it does not by itself guarantee production availability or backups.
+
+## Updating an existing database
 
 The updated `schema.sql` is for new installations. For an existing database, take a backup, then apply the migrations in numeric order:
 
 1. `database/migrations/001_enforce_staff_assignment_and_counter_indexes.sql` — run exactly once on databases created before the staff-assignment constraint and counter/status index were added.
 2. `database/migrations/002_create_admin_activity_logs.sql` — creates the admin activity-log table if it is missing. It uses `CREATE TABLE IF NOT EXISTS`, so it is safe when the table already exists.
+3. `database/migrations/003_create_sessions.sql` — creates the persistent Express session table required when `NODE_ENV=production`.
 
-Do not run migration 001 on a fresh database initialized with the updated `database/schema.sql`; that schema already contains its changes. Migration 002 is safe when the table already exists.
+Do not run migration 001 on a fresh database initialized with the updated `database/schema.sql`; that schema already contains its changes. Migrations 002 and 003 are safe when their tables already exist.
 
 ## Core role workflows
 
