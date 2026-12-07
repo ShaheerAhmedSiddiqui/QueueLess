@@ -20,6 +20,7 @@ async function getQueueSummary() {
             END) AS averageWaitSeconds
 
         FROM queue_tokens
+        WHERE joined_at >= CURDATE() - INTERVAL 6 DAY
     `);
 
     return Object.fromEntries(
@@ -34,7 +35,7 @@ async function getQueueSummary() {
 async function getDailyQueueReport() {
     const [rows] = await pool.query(`
         SELECT
-            DATE(joined_at) AS reportDate,
+            DATE_FORMAT(joined_at, '%Y-%m-%d') AS reportDate,
             COUNT(*) AS totalQueues,
             SUM(status = 'COMPLETED') AS completedQueues,
             SUM(status = 'CANCELLED') AS cancelledQueues,

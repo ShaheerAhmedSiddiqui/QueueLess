@@ -19,6 +19,11 @@ const { pool, testConnection } = require('./config/database');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const trustProxySetting = process.env.TRUST_PROXY;
+if (trustProxySetting) {
+  const trustProxyValue = Number(trustProxySetting);
+  app.set('trust proxy', Number.isFinite(trustProxyValue) ? trustProxyValue : trustProxySetting);
+}
 const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'development-only-change-this-secret');
 

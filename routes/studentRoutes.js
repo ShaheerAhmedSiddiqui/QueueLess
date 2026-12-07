@@ -5,6 +5,7 @@ const {
   updateProfile,
   changePassword,
   myQueues,
+  cancelQueue,
   service,
   queueStatus,
   queueStatusData,
@@ -19,6 +20,7 @@ router.get('/profile', profile);
 router.post('/profile', updateProfile);
 router.post('/change-password', changePassword);
 router.get('/my-queues', myQueues);
+router.post('/queues/:id/cancel', cancelQueue);
 router.get('/services', service);
 router.get('/queue-status/data', queueStatusData);
 router.get('/queue-status', queueStatus);

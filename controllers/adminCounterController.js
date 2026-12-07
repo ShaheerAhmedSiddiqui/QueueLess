@@ -73,6 +73,10 @@ async function changeCounterStatus(req, res, next) {
       message: isOpen ? 'Counter opened successfully.' : 'Counter closed successfully.'
     });
   } catch (error) {
+    if (error.message === 'Cannot close a counter while a token is called or being served.' ||
+        error.message === 'Cannot close the last staffed counter while students are waiting.') {
+      return res.status(409).json({ success: false, message: error.message });
+    }
     next(error);
   }
 }

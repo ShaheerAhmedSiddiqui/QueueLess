@@ -29,6 +29,10 @@
     </p>
 </div>
 
+<% if (queryStatus === 'cancelled') { %>
+  <div class="alert alert-success" role="status">Your waiting token was cancelled successfully.</div>
+<% } %>
+
 <div class="content-card">
     <div class="card-heading flex-wrap">
         <div>
@@ -107,11 +111,19 @@
                         <td>—</td>
 
                         <td class="text-end">
-                            <a
-                                class="table-action"
-                                href="/student/queue-status?token=<%= encodeURIComponent(queue.token_number) %><%= previewSuffix ? '&preview=1' : '' %>">
-                                View <i class="bi bi-arrow-up-right"></i>
-                            </a>
+                            <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                <a
+                                    class="table-action"
+                                    href="/student/queue-status?token=<%= encodeURIComponent(queue.token_number) %><%= previewSuffix ? '&preview=1' : '' %>">
+                                    View <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                                <% if (!demoMode && queue.status === 'WAITING') { %>
+                                    <form action="/student/queues/<%= queue.id %>/cancel" method="POST" class="m-0">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                                    </form>
+                                <% } %>
+                            </div>
                         </td>
                     </tr>
                 <% }) %>
