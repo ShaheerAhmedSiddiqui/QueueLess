@@ -347,6 +347,30 @@ const stdhistory = async (req, res, next) => {
   }
 };
 
+const cancelQueue = async (req, res, next) => {
+  try {
+    if (isPreview(req)) {
+      return res.status(403).send('Queue changes are disabled in preview mode.');
+    }
+
+    const studentId = req.session?.user?.id;
+    if (!studentId) return res.redirect('/login');
+
+    const queueId = parsePositiveInteger(req.params.id);
+    if (queueId === null) {
+      return res.status(400).send('Invalid queue token selected.');
+    }
+
+    await queueService.cancelQueue(queueId, studentId);
+    return res.redirect('/student/my-queues?status=cancelled');
+  } catch (error) {
+    if (error.message === 'Token could not be cancelled. It may already be called or completed.') {
+      return res.status(409).send(error.message);
+    }
+    next(error);
+  }
+};
+
 const joinQueue = async (req, res, next) => {
   try {
     if (isPreview(req)) {
@@ -379,6 +403,7 @@ module.exports = {
   dashboard,
   profile,
   myQueues,
+  cancelQueue,
   service,
   queueStatus,
   queueStatusData,
