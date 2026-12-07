@@ -54,6 +54,9 @@ async function getServiceQueues(staffId, status = 'ALL') {
       q.called_at,
       q.service_started_at,
       q.completed_at,
+      (SELECT MAX(history.created_at)
+       FROM queue_history history
+       WHERE history.queue_token_id = q.id AND history.action = 'SKIPPED') AS skipped_at,
       q.counter_id,
       u.full_name AS student_name,
       u.student_id,
