@@ -21,6 +21,7 @@ const MySQLSessionStore = require('./config/mysqlSessionStore');
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isVercel = process.env.VERCEL === '1';
+const isProduction = process.env.NODE_ENV === 'production' || isVercel;
 const trustProxySetting = process.env.TRUST_PROXY;
 
 if (trustProxySetting) {
@@ -29,15 +30,17 @@ if (trustProxySetting) {
     'trust proxy',
     Number.isFinite(trustProxyValue) ? trustProxyValue : trustProxySetting
   );
+} else if (isVercel) {
+  // Vercel terminates HTTPS at its proxy before forwarding requests.
+  app.set('trust proxy', 1);
 }
 
-const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || (
   isProduction ? '' : 'development-only-change-this-secret'
 );
 
 if (!sessionSecret) {
-  throw new Error('SESSION_SECRET must be configured when NODE_ENV=production.');
+  throw new Error('SESSION_SECRET must be configured for production and Vercel deployments.');
 }
 
 app.engine('ejs', ejsMate);
@@ -66,6 +69,8 @@ if (!isVercel) {
   app.use(express.static(path.join(__dirname, 'public')));
 }
 
+// Vercel deployments are serverless, including Preview deployments. Use a
+// shared persistent store there instead of express-session's MemoryStore.
 const sessionStore = isProduction ? new MySQLSessionStore(pool) : undefined;
 const sessionMiddleware = session({
   name: 'queueless.sid',
@@ -82,10 +87,10 @@ const sessionMiddleware = session({
 });
 
 // Do not process a production request until the persistent session table has
-// been checked. This gives a clear error when migration 003 has not been run.
+// been checked. Failed checks can retry on the next request.
 if (sessionStore) {
   app.use((req, res, next) => {
-    sessionStore.ready.then(
+    sessionStore.ensureReady().then(
       () => sessionMiddleware(req, res, next),
       next
     );
