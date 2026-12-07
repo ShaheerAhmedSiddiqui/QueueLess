@@ -16,7 +16,7 @@
         <div class="d-flex justify-content-between align-items-start"><span class="service-icon"><i class="bi <%= service.icon %>"></i></span><span class="status-badge <%= service.available ? 'status-open' : 'status-paused' %>"><span></span><%= service.available ? 'Available' : 'Unavailable' %></span></div>
         <h2><%= service.name %></h2><p><%= service.description %></p>
         <div class="service-meta"><div><span>People waiting</span><strong><%= service.available ? service.queue : '—' %></strong></div><div><span>Est. wait</span><strong><%= service.wait === null ? '—' : service.wait + ' min' %></strong></div></div>
-        <button class="btn <%= service.available ? 'btn-mint' : 'btn-disabled' %> w-100 mt-3" <%= service.available && !demoMode ? 'data-join-service="' + service.id + '" data-service-name="' + service.name + '"' : 'disabled' %>><%= service.available && !demoMode ? 'Join queue' : (demoMode ? 'Preview only' : 'Not accepting visits') %> <i class="bi bi-arrow-right ms-1"></i></button>
+        <button class="btn <%= service.available ? 'btn-mint' : 'btn-disabled' %> w-100 mt-3" type="button" <% if (service.available && !demoMode) { %>data-join-service="<%= service.id %>" data-service-name="<%= service.name %>"<% } else { %>disabled<% } %>><%= service.available && !demoMode ? 'Join queue' : (demoMode ? 'Preview only' : 'Not accepting visits') %> <i class="bi bi-arrow-right ms-1"></i></button>
       </article>
     </div>
   <% }) %>

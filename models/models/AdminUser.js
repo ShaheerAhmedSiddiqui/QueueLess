@@ -45,6 +45,7 @@ async function getStaffAssignments() {
       sa.is_active,
       u.full_name,
       u.email,
+      u.is_active AS staff_is_active,
       c.id AS counter_id,
       c.name AS counter_name,
       s.id AS service_id,
@@ -59,7 +60,8 @@ async function getStaffAssignments() {
 
   return rows.map(row => ({
     ...row,
-    is_active: Boolean(row.is_active)
+    is_active: Boolean(row.is_active),
+    staff_is_active: Boolean(row.staff_is_active)
   }));
 }
 

@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Service = require('../models/Service');
 const queueService = require('../services/queueService');
 const QueueToken = require('../models/QueueToken');
+const { parsePositiveInteger } = require('../services/inputValidation');
 
 const previewServices = [
   { id: 1, name: 'Student Affairs', code: 'SA', icon: 'bi-people', description: 'Academic records, enrollment letters and general student support.', queue: 4, wait: 12, available: true },
@@ -67,6 +68,7 @@ function render(req, res, view, title, activePage, extra = {}) {
     previewSuffix: demoMode ? '?preview=1' : '',
     pageCss: extra.pageCss || null,
     pageScript: extra.pageScript || null,
+    queryStatus: req.query.status || null,
     ...data
   });
 }
@@ -346,6 +348,30 @@ const stdhistory = async (req, res, next) => {
   }
 };
 
+const cancelQueue = async (req, res, next) => {
+  try {
+    if (isPreview(req)) {
+      return res.status(403).send('Queue changes are disabled in preview mode.');
+    }
+
+    const studentId = req.session?.user?.id;
+    if (!studentId) return res.redirect('/login');
+
+    const queueId = parsePositiveInteger(req.params.id);
+    if (queueId === null) {
+      return res.status(400).send('Invalid queue token selected.');
+    }
+
+    await queueService.cancelQueue(queueId, studentId);
+    return res.redirect('/student/my-queues?status=cancelled');
+  } catch (error) {
+    if (error.message === 'Token could not be cancelled. It may already be called or completed.') {
+      return res.status(409).send(error.message);
+    }
+    next(error);
+  }
+};
+
 const joinQueue = async (req, res, next) => {
   try {
     if (isPreview(req)) {
@@ -355,6 +381,7 @@ const joinQueue = async (req, res, next) => {
     const studentId = req.session?.user?.id;
     if (!studentId) return res.redirect('/login');
 
+<<<<<<< HEAD
     console.log('JOIN QUEUE BODY:', req.body);
     console.log('RAW SERVICE ID:', req.body?.serviceId, typeof req.body?.serviceId);
 
@@ -373,6 +400,10 @@ const joinQueue = async (req, res, next) => {
     );
 
     if (!Number.isInteger(serviceId) || serviceId <= 0) {
+=======
+    const serviceId = parsePositiveInteger(req.body.serviceId);
+    if (serviceId === null) {
+>>>>>>> d8f0155337284eb7abe798384672330a843e7c00
       return res.status(400).send('Invalid service selected.');
     }
 
@@ -394,6 +425,7 @@ module.exports = {
   dashboard,
   profile,
   myQueues,
+  cancelQueue,
   service,
   queueStatus,
   queueStatusData,

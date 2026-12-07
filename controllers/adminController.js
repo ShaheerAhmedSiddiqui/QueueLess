@@ -106,7 +106,11 @@ function pageLocals(req, title, activePage, extra = {}) {
     metrics: null,
     recentActivity: [],
     reportData: null,
+<<<<<<< HEAD
     systemsettings: null,
+=======
+    systemSettings: null,
+>>>>>>> d8f0155337284eb7abe798384672330a843e7c00
     ...extra
   };
 }
@@ -135,8 +139,13 @@ function renderPreview(req, res, title, activePage, extra = {}) {
     counters: previewCounters,
     assignments: previewAssignments,
     queues: previewQueues,
+<<<<<<< HEAD
     reportData: { served: 524, completed: 487, cancelled: 37, avgWait: '11 min', daily: [42, 58, 49, 73, 61, 86, 70] },
     systemsettings: previewSettings,
+=======
+    reportData: { served: 524, completed: 487, cancelled: 37, avgWait: '11 min', daily: [42, 58, 49, 73, 61, 86, 70], dailyLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
+    systemSettings: previewSettings,
+>>>>>>> d8f0155337284eb7abe798384672330a843e7c00
     ...extra
   }));
 }
@@ -269,7 +278,8 @@ async function staffAssignments(req, res, next) {
         serviceId: row.service_id,
         service: row.service_name,
         counter: row.counter_name,
-        status: 'Active'
+        staffIsActive: row.staff_is_active,
+        status: row.staff_is_active ? 'Active' : 'Account inactive'
       })),
       services
     }));
@@ -310,15 +320,23 @@ async function reports(req, res, next) {
     ]);
 
     const byDate = new Map(dailyRows.map(row => [
-      new Date(row.reportDate).toISOString().slice(0, 10),
+      String(row.reportDate),
       Number(row.totalQueues || 0)
     ]));
 
     const daily = [];
+    const dailyLabels = [];
     for (let offset = 6; offset >= 0; offset--) {
       const date = new Date();
+      date.setHours(12, 0, 0, 0);
       date.setDate(date.getDate() - offset);
-      daily.push(byDate.get(date.toISOString().slice(0, 10)) || 0);
+      const dateKey = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')
+      ].join('-');
+      daily.push(byDate.get(dateKey) || 0);
+      dailyLabels.push(date.toLocaleDateString('en-US', { weekday: 'short' }));
     }
 
     const services = serviceRows.map(row => ({
@@ -334,7 +352,8 @@ async function reports(req, res, next) {
         avgWait: summary.averageWaitSeconds == null
           ? '—'
           : Math.max(1, Math.round(summary.averageWaitSeconds / 60)) + ' min',
-        daily
+        daily,
+        dailyLabels
       },
       services
     }));

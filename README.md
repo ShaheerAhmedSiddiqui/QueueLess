@@ -77,15 +77,20 @@ The application checks its MySQL connection before listening. If startup fails, 
 
 ### Updating an existing database
 
-The updated `schema.sql` is for new installations. For an existing QueueLess database created before the staff-assignment constraint was added, first take a database backup, then run `database/migrations/001_enforce_staff_assignment_and_counter_indexes.sql` exactly once. The migration keeps the latest active assignment for any staff member with multiple active rows, enforces one active assignment per staff account, adds the counter/status index, and creates any missing service counters. Do not run this migration on a newly initialized database because the updated schema already contains these changes.
+The updated `schema.sql` is for new installations. For an existing database, take a backup, then apply the migrations in numeric order:
+
+1. `database/migrations/001_enforce_staff_assignment_and_counter_indexes.sql` — run exactly once on databases created before the staff-assignment constraint and counter/status index were added.
+2. `database/migrations/002_create_admin_activity_logs.sql` — creates the admin activity-log table if it is missing. It uses `CREATE TABLE IF NOT EXISTS`, so it is safe when the table already exists.
+
+Do not run migration 001 on a fresh database initialized with the updated `database/schema.sql`; that schema already contains its changes. Migration 002 is safe when the table already exists.
 
 ## Core role workflows
 
 | Role | Responsibilities |
 |---|---|
-| Student | Register/login, browse available services, join one active service queue, view token/status/position/people ahead, and follow current/next token progress. |
+| Student | Register/login, browse available services, join a queue, cancel a token while it is still WAITING, view token/status/position/people ahead, and follow current/next token progress. |
 | Staff | View and process the shared queue for their one assigned service; once a token is claimed by a counter, only that counter can process it. |
-| Administrator | View student/staff accounts, enable/disable accounts, provision staff, assign/reassign staff services, manage services/counters, monitor tokens, and view activity/reports. |
+| Administrator | View student/staff accounts, enable/disable accounts, provision staff, assign/reassign staff services, manage services/counters, monitor tokens, and view activity/reports. Service/counter shutdown is blocked when it would strand active queue tokens. |
 
 Admin and Staff page requests and all protected APIs check the current database account status and role, not only the role saved in an old browser session. Inactive accounts or accounts whose role changed are signed out on their next protected request. A staff member is allowed one active assignment at a time. Multiple staff members may share a counter, but that counter can have only one token in the CALLED/SERVING state at a time.
 
@@ -99,7 +104,7 @@ The student tracker refreshes every 15 seconds. Position counts earlier tokens i
 
 ## Checks and tests
 
-Run syntax and automated tests:
+Run JavaScript syntax checks, compile every EJS template, and execute the automated tests:
 
 ```bash
 npm run check
@@ -123,7 +128,9 @@ The automated tests cover middleware checks, account revocation, queue position/
 - Helmet supplies security headers.
 - Production startup requires an explicitly configured `SESSION_SECRET`.
 
-The current application uses express-session's in-memory store. Before production deployment, configure a persistent session store and production cookie settings. Password reset, email delivery, persistent global settings, and report export are not implemented. Admin report average-wait presentation and global settings are also still limited; the live student token estimate is implemented from service completion history.
+The current application uses express-session's in-memory store. Before a real production launch, configure a persistent session store (Redis or a MySQL-backed store); sessions otherwise disappear on restart and are not shared between multiple application instances. When deployed behind a trusted HTTPS reverse proxy, set `TRUST_PROXY` to the number of trusted proxy hops so secure session cookies work correctly. Set a unique production `SESSION_SECRET` and production database credentials.
+
+Password-reset email delivery, contact-form delivery, persistent global settings, and report export are not implemented. The password-reset and contact pages are explicitly frontend prototypes, and the staff profile is read-only. Admin reports summarize the latest seven days; the student live token estimate uses valid service-completion history from the last 30 days.
 
 ## Development notes
 

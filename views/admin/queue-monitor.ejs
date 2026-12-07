@@ -1,66 +1,7 @@
 <% layout('layouts/admin') -%>
-  <div class="page-intro">
-    <p class="page-kicker">SYSTEM OPERATIONS</p>
-    <h1>Queue monitor</h1>
-    <p class="page-subtitle">A system-wide view of token activity across university services.</p>
-  </div>
-  <section class="content-card">
-    <div class="table-toolbar mb-3">
-      <div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search"
-          placeholder="Search token, service, or counter..." data-table-search="queueMonitorTable"></div><select
-        class="form-select service-filter" data-table-filter="queueMonitorTable" data-filter-column="5">
-        <option value="">All queue states</option>
-        <option>Waiting</option>
-        <option>Called</option>
-        <option>Serving</option>
-        <option>Completed</option>
-        <option>Cancelled</option>
-        <option>Skipped</option>
-      </select>
-    </div>
-    <div class="table-responsive">
-      <table class="table ql-table align-middle mb-0" id="queueMonitorTable">
-        <thead>
-          <tr>
-            <th>Token</th>
-            <th>Service</th>
-            <th>Counter</th>
-            <th>Student</th>
-            <th>Waiting count</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% queues.forEach(q=> { %><tr>
-              <td class="table-token">
-                <%= q.token %>
-              </td>
-              <td>
-                <%= q.service %>
-              </td>
-              <td>
-                <%= q.counter %>
-              </td>
-              <td>
-                <%= q.student %>
-              </td>
-              <td>
-                <%= q.waiting %>
-              </td>
-              <td><span
-                  class="status-badge <%= q.status === 'Completed' ? 'status-completed' : q.status === 'Cancelled' || q.status === 'Skipped' ? 'status-cancelled' : q.status === 'Serving' || q.status === 'Called' ? 'status-open' : 'status-waiting' %>"><span></span>
-                  <%= q.status %>
-                </span></td>
-            </tr>
-            <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <% if (!queues.length) { %>
-      <div class="empty-state">
-        <div class="empty-state-icon"><i class="bi bi-activity"></i></div>
-        <h3>No queue records</h3>
-        <p>Queue tokens will appear here after students join service queues.</p>
-      </div>
-      <% } %>
-  </section>
+<div class="page-intro"><p class="page-kicker">SYSTEM OPERATIONS</p><h1>Queue monitor</h1><p class="page-subtitle">A system-wide view of token activity across university services.</p></div>
+<section class="content-card"><div class="table-toolbar mb-3"><div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search token, service, or counter..." data-table-search="queueMonitorTable"></div><select class="form-select service-filter" data-table-filter="queueMonitorTable" data-filter-column="5"><option value="">All queue states</option><option>Waiting</option><option>Called</option><option>Serving</option><option>Completed</option><option>Cancelled</option><option>Skipped</option></select></div>
+<div class="table-responsive"><table class="table ql-table align-middle mb-0" id="queueMonitorTable"><thead><tr><th>Token</th><th>Service</th><th>Counter</th><th>Student</th><th>Waiting count</th><th>Status</th></tr></thead><tbody>
+  <% queues.forEach(q => { %><tr><td class="table-token"><%= q.token %></td><td><%= q.service %></td><td><%= q.counter %></td><td><%= q.student %></td><td><%= q.waiting %></td><td><span class="status-badge <%= q.status === 'Completed' ? 'status-completed' : q.status === 'Cancelled' || q.status === 'Skipped' ? 'status-cancelled' : q.status === 'Serving' || q.status === 'Called' ? 'status-open' : 'status-waiting' %>"><span></span><%= q.status %></span></td></tr><% }) %>
+</tbody></table></div>
+<% if (!queues.length) { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-activity"></i></div><h3>No queue records</h3><p>Queue tokens will appear here after students join service queues.</p></div><% } %></section>

@@ -1,66 +1,8 @@
 <% layout('layouts/admin') -%>
-  <div class="page-intro">
-    <p class="page-kicker">WORKFORCE SETUP</p>
-    <h1>Staff assignments</h1>
-    <p class="page-subtitle">See and update the service counter assigned to each staff member.</p>
-  </div>
-  <section class="content-card">
-    <div class="table-toolbar mb-3">
-      <div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search"
-          placeholder="Search staff or counter..." data-table-search="assignmentsTable"></div>
-    </div>
-    <div class="table-responsive">
-      <table class="table ql-table align-middle mb-0" id="assignmentsTable">
-        <thead>
-          <tr>
-            <th>Staff member</th>
-            <th>Email</th>
-            <th>Service</th>
-            <th>Counter</th>
-            <th>Status</th>
-            <th>Reassign service</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% assignments.forEach(a=> { %><tr>
-              <td class="fw-bold">
-                <%= a.staff %>
-              </td>
-              <td>
-                <%= a.email %>
-              </td>
-              <td>
-                <%= a.service %>
-              </td>
-              <td>
-                <%= a.counter %>
-              </td>
-              <td><span class="status-badge status-completed"><span></span>
-                  <%= a.status %>
-                </span></td>
-              <td>
-                <% if (!demoMode) { %><select class="form-select form-select-sm" data-reassign-staff="<%= a.staffId %>"
-                    data-current-service="<%= a.serviceId %>">
-                    <option value="<%= a.serviceId %>">Keep current</option>
-                    <% services.filter(s=> s.is_active && s.id !== a.serviceId).forEach(s => { %><option
-                        value="<%= s.id %>">
-                        <%= s.name %>
-                      </option>
-                      <% }) %>
-                  </select>
-                  <% } else { %><span class="sample-caption">Preview</span>
-                    <% } %>
-              </td>
-            </tr>
-            <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <% if (!assignments.length) { %>
-      <div class="empty-state">
-        <div class="empty-state-icon"><i class="bi bi-person-workspace"></i></div>
-        <h3>No active assignments</h3>
-        <p>Create a staff account and assign it to a service with an open counter.</p>
-      </div>
-      <% } %>
-  </section>
+<div class="page-intro"><p class="page-kicker">WORKFORCE SETUP</p><h1>Staff assignments</h1><p class="page-subtitle">See and update the service counter assigned to each staff member.</p></div>
+<section class="content-card"><div class="table-toolbar mb-3"><div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search staff or counter..." data-table-search="assignmentsTable"></div></div>
+<div class="table-responsive"><table class="table ql-table align-middle mb-0" id="assignmentsTable"><thead><tr><th>Staff member</th><th>Email</th><th>Service</th><th>Counter</th><th>Status</th><th>Reassign service</th></tr></thead><tbody>
+  <% assignments.forEach(a => { %><tr><td class="fw-bold"><%= a.staff %></td><td><%= a.email %></td><td><%= a.service %></td><td><%= a.counter %></td><td><span class="status-badge status-completed"><span></span><%= a.status %></span></td><td><% if (!demoMode) { %><select class="form-select form-select-sm" data-reassign-staff="<%= a.staffId %>" data-current-service="<%= a.serviceId %>"><option value="<%= a.serviceId %>">Keep current</option><% services.filter(s => s.is_active && s.id !== a.serviceId).forEach(s => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select><% } else { %><span class="sample-caption">Preview</span><% } %></td></tr><% }) %>
+</tbody></table></div>
+<% if (!assignments.length) { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-person-workspace"></i></div><h3>No active assignments</h3><p>Create a staff account and assign it to a service with an open counter.</p></div><% } %>
+</section>

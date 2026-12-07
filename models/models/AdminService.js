@@ -59,14 +59,50 @@ async function updateService(id, { name, code, description }) {
 }
 
 async function updateServiceStatus(id, isActive) {
-  const [result] = await pool.query(
-    `UPDATE services
-     SET is_active = ?
-     WHERE id = ?`,
-    [isActive ? 1 : 0, id]
-  );
+  const connection = await pool.getConnection();
 
-  return result.affectedRows > 0;
+  try {
+    await connection.beginTransaction();
+
+    const [services] = await connection.query(
+      'SELECT id FROM services WHERE id = ? FOR UPDATE',
+      [id]
+    );
+
+    if (!services.length) {
+      await connection.commit();
+      return false;
+    }
+
+    if (!isActive) {
+      const [activeTokens] = await connection.query(
+        `SELECT id
+         FROM queue_tokens
+         WHERE service_id = ?
+           AND status IN ('WAITING', 'CALLED', 'SERVING')
+         LIMIT 1
+         FOR UPDATE`,
+        [id]
+      );
+
+      if (activeTokens.length) {
+        throw new Error('Cannot deactivate a service while active queue tokens remain.');
+      }
+    }
+
+    const [result] = await connection.query(
+      'UPDATE services SET is_active = ? WHERE id = ?',
+      [isActive ? 1 : 0, id]
+    );
+
+    await connection.commit();
+    return result.affectedRows > 0;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 module.exports = {

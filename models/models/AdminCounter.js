@@ -46,12 +46,87 @@ async function createCounter({ name, serviceId }) {
 }
 
 async function updateCounterStatus(id, isOpen) {
-  const [result] = await pool.query(
-    'UPDATE counters SET is_open = ? WHERE id = ?',
-    [isOpen ? 1 : 0, id]
-  );
+  const connection = await pool.getConnection();
 
-  return result.affectedRows > 0;
+  try {
+    await connection.beginTransaction();
+
+    const [counters] = await connection.query(
+      'SELECT id, service_id FROM counters WHERE id = ? FOR UPDATE',
+      [id]
+    );
+
+    if (!counters.length) {
+      await connection.commit();
+      return false;
+    }
+
+    if (!isOpen) {
+      const [activeTokens] = await connection.query(
+        `SELECT id
+         FROM queue_tokens
+         WHERE counter_id = ?
+           AND status IN ('CALLED', 'SERVING')
+         LIMIT 1
+         FOR UPDATE`,
+        [id]
+      );
+
+      if (activeTokens.length) {
+        throw new Error('Cannot close a counter while a token is called or being served.');
+      }
+
+      const [targetStaff] = await connection.query(
+        `SELECT sa.id
+         FROM staff_assignments sa
+         JOIN users staff ON staff.id = sa.staff_id
+           AND staff.role = 'STAFF' AND staff.is_active = 1
+         WHERE sa.counter_id = ? AND sa.is_active = 1
+         LIMIT 1`,
+        [id]
+      );
+
+      if (targetStaff.length) {
+        const [otherStaffedCounters] = await connection.query(
+          `SELECT COUNT(DISTINCT c.id) AS total
+           FROM counters c
+           JOIN staff_assignments sa ON sa.counter_id = c.id AND sa.is_active = 1
+           JOIN users staff ON staff.id = sa.staff_id
+             AND staff.role = 'STAFF' AND staff.is_active = 1
+           WHERE c.service_id = ? AND c.is_open = 1 AND c.id <> ?`,
+          [counters[0].service_id, id]
+        );
+
+        if (Number(otherStaffedCounters[0]?.total || 0) === 0) {
+          const [waitingTokens] = await connection.query(
+            `SELECT id
+             FROM queue_tokens
+             WHERE service_id = ? AND status = 'WAITING'
+             LIMIT 1
+             FOR UPDATE`,
+            [counters[0].service_id]
+          );
+
+          if (waitingTokens.length) {
+            throw new Error('Cannot close the last staffed counter while students are waiting.');
+          }
+        }
+      }
+    }
+
+    const [result] = await connection.query(
+      'UPDATE counters SET is_open = ? WHERE id = ?',
+      [isOpen ? 1 : 0, id]
+    );
+
+    await connection.commit();
+    return result.affectedRows > 0;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 module.exports = { getAllCounters, createCounter, updateCounterStatus };
