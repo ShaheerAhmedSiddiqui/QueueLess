@@ -8,10 +8,10 @@ const TABLE_NAME = 'sessions';
 /**
  * A small express-session store backed by the application's existing MySQL pool.
  *
- * The sessions table is created by database/schema.sql for new installations.
- * Existing installations must apply migration 003 before enabling production
- * traffic. The constructor checks that the table is available before the
- * first request is allowed through the session middleware.
+ * New installations get the sessions table from database/schema.sql.
+ * Existing installations must apply migration 003 before production traffic.
+ * The table check is lazy and retries after a failure, so one temporary
+ * database outage does not permanently poison a warm serverless instance.
  */
 class MySQLSessionStore extends session.Store {
   constructor(pool) {
@@ -22,22 +22,32 @@ class MySQLSessionStore extends session.Store {
     }
 
     this.pool = pool;
-    this.ready = this.pool
-      .execute(`SELECT session_id FROM ${TABLE_NAME} LIMIT 0`)
-      .then(() => true)
-      .catch((error) => {
-        const wrapped = new Error(
-          'The MySQL sessions table is missing or unavailable. ' +
-          'Apply database/migrations/003_create_sessions.sql to the deployment database. ' +
-          'Original error: ' + error.message
-        );
-        wrapped.cause = error;
-        throw wrapped;
-      });
+    this.ready = null;
+  }
+
+  ensureReady() {
+    if (!this.ready) {
+      this.ready = Promise.resolve()
+        .then(() => this.pool.execute(`SELECT session_id FROM ${TABLE_NAME} LIMIT 0`))
+        .then(() => true)
+        .catch((error) => {
+          this.ready = null;
+
+          const wrapped = new Error(
+            'The MySQL sessions table is missing or unavailable. ' +
+            'Apply database/migrations/003_create_sessions.sql to the deployment database. ' +
+            'Original error: ' + error.message
+          );
+          wrapped.cause = error;
+          throw wrapped;
+        });
+    }
+
+    return this.ready;
   }
 
   _run(callback, operation) {
-    const promise = this.ready.then(operation);
+    const promise = this.ensureReady().then(operation);
 
     if (typeof callback === 'function') {
       promise.then(
