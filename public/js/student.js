@@ -8,7 +8,11 @@ document.addEventListener('DOMContentLoaded', () => {
     joinButtons.forEach(button => {
       button.addEventListener('click', () => {
         serviceNameElement.textContent = button.dataset.serviceName || '';
-        serviceIdInput.value = button.dataset.joinService || '';
+        const rawServiceId = button.dataset.joinService || '';
+
+        serviceIdInput.value = rawServiceId
+            .trim()
+            .replace(/^(['"])(.*)\1$/, '$2');        
         bootstrap.Modal.getOrCreateInstance(modalElement).show();
       });
     });

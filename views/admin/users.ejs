@@ -1,22 +1,104 @@
 <% layout('layouts/admin') -%>
-<div class="page-intro"><p class="page-kicker">ACCOUNT DIRECTORY</p><h1>User management</h1><p class="page-subtitle">Review student and staff accounts, update account status, and provision staff users.</p></div>
-<% if (!demoMode) { %>
-<section class="content-card mb-4">
-  <div class="card-heading"><div><span class="section-kicker">STAFF PROVISIONING</span><h2>Create staff account</h2></div></div>
-  <form class="row g-3" data-admin-form="create-staff">
-    <div class="col-md-4"><label class="form-label" for="staffName">Full name</label><input id="staffName" class="form-control" name="fullName" maxlength="120" required></div>
-    <div class="col-md-4"><label class="form-label" for="staffEmail">Email</label><input id="staffEmail" class="form-control" name="email" type="email" required></div>
-    <div class="col-md-4"><label class="form-label" for="staffPassword">Temporary password</label><input id="staffPassword" class="form-control" name="password" type="password" minlength="8" required></div>
-    <div class="col-md-6"><label class="form-label" for="staffService">Assign service</label><select id="staffService" class="form-select" name="serviceId" required><option value="">Choose an active service</option><% services.filter(s => s.is_active).forEach(s => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></div>
-    <div class="col-12"><button class="btn btn-mint" type="submit">Create and assign staff</button></div>
-  </form>
-</section>
-<% } %>
-<section class="content-card">
-  <div class="table-toolbar mb-3"><div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search name, email, or student ID..." data-table-search="usersTable"></div><select class="form-select service-filter" data-table-filter="usersTable" data-filter-column="3"><option value="">All roles</option><option>STUDENT</option><option>STAFF</option></select><select class="form-select service-filter" data-table-filter="usersTable" data-filter-column="4"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></div>
-  <div class="table-responsive"><table class="table ql-table align-middle mb-0" id="usersTable"><thead><tr><th>Name</th><th>Email</th><th>Student ID</th><th>Role</th><th>Status</th><th>Created</th><th class="text-end">Actions</th></tr></thead><tbody>
-    <% users.forEach(u => { %><tr><td class="fw-bold"><%= u.name %></td><td><%= u.email %></td><td><%= u.studentId %></td><td><span class="role-chip"><%= u.role %></span></td><td><span class="status-badge <%= u.status === 'Active' ? 'status-completed' : 'status-cancelled' %>"><span></span><%= u.status %></span></td><td><%= u.created %></td><td class="text-end"><% if (!demoMode) { %><button class="btn btn-sm btn-dark-soft" type="button" data-user-toggle data-user-id="<%= u.id %>" data-active="<%= u.isActive %>"><%= u.isActive ? 'Deactivate' : 'Activate' %></button><% } else { %><button class="btn btn-sm btn-dark-soft" type="button" disabled>Preview</button><% } %></td></tr><% }) %>
-  </tbody></table></div>
-  <% if (!users.length) { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-people"></i></div><h3>No users found</h3><p>Registered student and staff accounts will appear here.</p></div><% } %>
-  <div class="table-footer"><span><%= users.length %> records shown</span><span class="sample-caption">Passwords and password hashes are never displayed.</span></div>
-</section>
+  <div class="page-intro">
+    <p class="page-kicker">ACCOUNT DIRECTORY</p>
+    <h1>User management</h1>
+    <p class="page-subtitle">Review student and staff accounts, update account status, and provision staff users.</p>
+  </div>
+  <% if (!demoMode) { %>
+    <section class="content-card mb-4">
+      <div class="card-heading">
+        <div><span class="section-kicker">STAFF PROVISIONING</span>
+          <h2>Create staff account</h2>
+        </div>
+      </div>
+      <form class="row g-3" data-admin-form="create-staff">
+        <div class="col-md-4"><label class="form-label" for="staffName">Full name</label><input id="staffName"
+            class="form-control" name="fullName" maxlength="120" required></div>
+        <div class="col-md-4"><label class="form-label" for="staffEmail">Email</label><input id="staffEmail"
+            class="form-control" name="email" type="email" required></div>
+        <div class="col-md-4"><label class="form-label" for="staffPassword">Temporary password</label><input
+            id="staffPassword" class="form-control" name="password" type="password" minlength="8" required></div>
+        <div class="col-md-6"><label class="form-label" for="staffService">Assign service</label><select
+            id="staffService" class="form-select" name="serviceId" required>
+            <option value="">Choose an active service</option>
+            <% services.filter(s=> s.is_active).forEach(s => { %><option value="<%= s.id %>">
+                <%= s.name %>
+              </option>
+              <% }) %>
+          </select></div>
+        <div class="col-12"><button class="btn btn-mint" type="submit">Create and assign staff</button></div>
+      </form>
+    </section>
+    <% } %>
+      <section class="content-card">
+        <div class="table-toolbar mb-3">
+          <div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search"
+              placeholder="Search name, email, or student ID..." data-table-search="usersTable"></div><select
+            class="form-select service-filter" data-table-filter="usersTable" data-filter-column="3">
+            <option value="">All roles</option>
+            <option>STUDENT</option>
+            <option>STAFF</option>
+          </select><select class="form-select service-filter" data-table-filter="usersTable" data-filter-column="4">
+            <option value="">All statuses</option>
+            <option>Active</option>
+            <option>Inactive</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="table ql-table align-middle mb-0" id="usersTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Student ID</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% users.forEach(u=> { %><tr>
+                  <td class="fw-bold">
+                    <%= u.name %>
+                  </td>
+                  <td>
+                    <%= u.email %>
+                  </td>
+                  <td>
+                    <%= u.studentId %>
+                  </td>
+                  <td><span class="role-chip">
+                      <%= u.role %>
+                    </span></td>
+                  <td><span
+                      class="status-badge <%= u.status === 'Active' ? 'status-completed' : 'status-cancelled' %>"><span></span>
+                      <%= u.status %>
+                    </span></td>
+                  <td>
+                    <%= u.created %>
+                  </td>
+                  <td class="text-end">
+                    <% if (!demoMode) { %><button class="btn btn-sm btn-dark-soft" type="button" data-user-toggle
+                        data-user-id="<%= u.id %>" data-active="<%= u.isActive %>">
+                        <%= u.isActive ? 'Deactivate' : 'Activate' %>
+                      </button>
+                      <% } else { %><button class="btn btn-sm btn-dark-soft" type="button" disabled>Preview</button>
+                        <% } %>
+                  </td>
+                </tr>
+                <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <% if (!users.length) { %>
+          <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+            <h3>No users found</h3>
+            <p>Registered student and staff accounts will appear here.</p>
+          </div>
+          <% } %>
+            <div class="table-footer"><span>
+                <%= users.length %> records shown
+              </span><span class="sample-caption">Passwords and password hashes are never displayed.</span></div>
+      </section>

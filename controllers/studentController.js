@@ -43,17 +43,17 @@ function render(req, res, view, title, activePage, extra = {}) {
   const activeQueues = data.activeQueues || [];
   const student = demoMode
     ? {
-        fullName: 'Ahmed Khan',
-        email: 'ahmed.khan@university.edu',
-        studentId: 'SU-2023-1042',
-        role: 'Student'
-      }
+      fullName: 'Ahmed Khan',
+      email: 'ahmed.khan@university.edu',
+      studentId: 'SU-2023-1042',
+      role: 'Student'
+    }
     : {
-        fullName: user.fullName || user.name || 'Student',
-        email: user.email || '',
-        studentId: user.studentId || '—',
-        role: 'Student'
-      };
+      fullName: user.fullName || user.name || 'Student',
+      email: user.email || '',
+      studentId: user.studentId || '—',
+      role: 'Student'
+    };
 
   return res.render(view, {
     title,
@@ -355,7 +355,23 @@ const joinQueue = async (req, res, next) => {
     const studentId = req.session?.user?.id;
     if (!studentId) return res.redirect('/login');
 
-    const serviceId = Number(String(req.body.serviceId || '').trim());
+    console.log('JOIN QUEUE BODY:', req.body);
+    console.log('RAW SERVICE ID:', req.body?.serviceId, typeof req.body?.serviceId);
+
+    const rawServiceId = String(req.body.serviceId || '').trim();
+
+    const normalizedServiceId = rawServiceId.replace(
+      /^(['"])(.*)\1$/,
+      '$2'
+    );
+
+    const serviceId = Number(normalizedServiceId);
+    console.log('PARSED SERVICE ID:', serviceId);
+    console.log(
+      'IS VALID:',
+      Number.isInteger(serviceId) && serviceId > 0
+    );
+
     if (!Number.isInteger(serviceId) || serviceId <= 0) {
       return res.status(400).send('Invalid service selected.');
     }
@@ -367,7 +383,7 @@ const joinQueue = async (req, res, next) => {
       return res.redirect('/student/services?status=already-joined');
     }
     if (err.message === 'Service is unavailable' ||
-        err.message === 'This service is currently unavailable') {
+      err.message === 'This service is currently unavailable') {
       return res.status(409).send('This service is currently unavailable.');
     }
     next(err);

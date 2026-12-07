@@ -106,7 +106,7 @@ function pageLocals(req, title, activePage, extra = {}) {
     metrics: null,
     recentActivity: [],
     reportData: null,
-    settings: null,
+    systemsettings: null,
     ...extra
   };
 }
@@ -136,7 +136,7 @@ function renderPreview(req, res, title, activePage, extra = {}) {
     assignments: previewAssignments,
     queues: previewQueues,
     reportData: { served: 524, completed: 487, cancelled: 37, avgWait: '11 min', daily: [42, 58, 49, 73, 61, 86, 70] },
-    settings: previewSettings,
+    systemsettings: previewSettings,
     ...extra
   }));
 }

@@ -1,9 +1,94 @@
 <% layout('layouts/admin') -%>
-<div class="page-intro"><p class="page-kicker">CAMPUS SERVICE DIRECTORY</p><h1>Service management</h1><p class="page-subtitle">Configure which university services are available to students.</p></div>
-<% if (!demoMode) { %><section class="content-card mb-4"><div class="card-heading"><div><span class="section-kicker">NEW SERVICE</span><h2>Add service</h2></div></div><form class="row g-3" data-admin-form="create-service"><div class="col-md-4"><label class="form-label" for="serviceName">Service name</label><input id="serviceName" name="name" class="form-control" maxlength="120" required></div><div class="col-md-3"><label class="form-label" for="serviceCode">Code</label><input id="serviceCode" name="code" class="form-control" maxlength="12" required></div><div class="col-md-5"><label class="form-label" for="serviceDescription">Description</label><input id="serviceDescription" name="description" class="form-control" maxlength="500"></div><div class="col-12"><button class="btn btn-mint" type="submit">Create service</button></div></form></section><% } %>
-<section class="content-card"><div class="table-toolbar mb-3"><div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search services..." data-table-search="servicesTable"></div><select class="form-select service-filter" data-table-filter="servicesTable" data-filter-column="5"><option value="">All statuses</option><option>Available</option><option>No active staff</option><option>Paused</option></select></div>
-<div class="table-responsive"><table class="table ql-table align-middle mb-0" id="servicesTable"><thead><tr><th>Service</th><th>Code</th><th>Description</th><th>Counters</th><th>Open & staffed</th><th>Queue availability</th><th>Waiting</th><th>Action</th></tr></thead><tbody>
-  <% services.forEach(s => { %><tr><td class="fw-bold"><%= s.name %></td><td><span class="table-token"><%= s.code %></span></td><td class="admin-description"><%= s.description || '—' %></td><td><%= s.counters %></td><td><%= s.staffed_open_counters %></td><td><span class="status-badge <%= s.status === 'Available' ? 'status-completed' : 'status-paused' %>"><span></span><%= s.status %></span></td><td><%= s.waiting %></td><td><% if (!demoMode) { %><button class="btn btn-sm btn-dark-soft" type="button" data-service-toggle data-service-id="<%= s.id %>" data-active="<%= s.isActive %>"><%= s.isActive ? 'Pause' : 'Activate' %></button><% } else { %><button class="btn btn-sm btn-dark-soft" disabled>Preview</button><% } %></td></tr><% }) %>
-</tbody></table></div>
-<% if (!services.length) { %><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-building"></i></div><h3>No services configured</h3><p>Add a service to make it available to student accounts.</p></div><% } %>
-</section>
+  <div class="page-intro">
+    <p class="page-kicker">CAMPUS SERVICE DIRECTORY</p>
+    <h1>Service management</h1>
+    <p class="page-subtitle">Configure which university services are available to students.</p>
+  </div>
+  <% if (!demoMode) { %>
+    <section class="content-card mb-4">
+      <div class="card-heading">
+        <div><span class="section-kicker">NEW SERVICE</span>
+          <h2>Add service</h2>
+        </div>
+      </div>
+      <form class="row g-3" data-admin-form="create-service">
+        <div class="col-md-4"><label class="form-label" for="serviceName">Service name</label><input id="serviceName"
+            name="name" class="form-control" maxlength="120" required></div>
+        <div class="col-md-3"><label class="form-label" for="serviceCode">Code</label><input id="serviceCode"
+            name="code" class="form-control" maxlength="12" required></div>
+        <div class="col-md-5"><label class="form-label" for="serviceDescription">Description</label><input
+            id="serviceDescription" name="description" class="form-control" maxlength="500"></div>
+        <div class="col-12"><button class="btn btn-mint" type="submit">Create service</button></div>
+      </form>
+    </section>
+    <% } %>
+      <section class="content-card">
+        <div class="table-toolbar mb-3">
+          <div class="search-field"><i class="bi bi-search"></i><input class="form-control" type="search"
+              placeholder="Search services..." data-table-search="servicesTable"></div><select
+            class="form-select service-filter" data-table-filter="servicesTable" data-filter-column="5">
+            <option value="">All statuses</option>
+            <option>Available</option>
+            <option>No active staff</option>
+            <option>Paused</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="table ql-table align-middle mb-0" id="servicesTable">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Code</th>
+                <th>Description</th>
+                <th>Counters</th>
+                <th>Open & staffed</th>
+                <th>Queue availability</th>
+                <th>Waiting</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% services.forEach(s=> { %><tr>
+                  <td class="fw-bold">
+                    <%= s.name %>
+                  </td>
+                  <td><span class="table-token">
+                      <%= s.code %>
+                    </span></td>
+                  <td class="admin-description">
+                    <%= s.description || '—' %>
+                  </td>
+                  <td>
+                    <%= s.counters %>
+                  </td>
+                  <td>
+                    <%= s.staffed_open_counters %>
+                  </td>
+                  <td><span
+                      class="status-badge <%= s.status === 'Available' ? 'status-completed' : 'status-paused' %>"><span></span>
+                      <%= s.status %>
+                    </span></td>
+                  <td>
+                    <%= s.waiting %>
+                  </td>
+                  <td>
+                    <% if (!demoMode) { %><button class="btn btn-sm btn-dark-soft" type="button" data-service-toggle
+                        data-service-id="<%= s.id %>" data-active="<%= s.isActive %>">
+                        <%= s.isActive ? 'Pause' : 'Activate' %>
+                      </button>
+                      <% } else { %><button class="btn btn-sm btn-dark-soft" disabled>Preview</button>
+                        <% } %>
+                  </td>
+                </tr>
+                <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <% if (!services.length) { %>
+          <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-building"></i></div>
+            <h3>No services configured</h3>
+            <p>Add a service to make it available to student accounts.</p>
+          </div>
+          <% } %>
+      </section>
