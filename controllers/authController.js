@@ -93,7 +93,7 @@ function logout(req, res, next) {
     res.clearCookie('queueless.sid', {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
+      secure: process.env.NODE_ENV === 'production' || process.env.VERCEL === '1'
     });
     return res.redirect('/login');
   });
