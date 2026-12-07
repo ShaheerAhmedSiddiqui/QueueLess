@@ -68,6 +68,7 @@ function render(req, res, view, title, activePage, extra = {}) {
     previewSuffix: demoMode ? '?preview=1' : '',
     pageCss: extra.pageCss || null,
     pageScript: extra.pageScript || null,
+    queryStatus: req.query.status || null,
     ...data
   });
 }
