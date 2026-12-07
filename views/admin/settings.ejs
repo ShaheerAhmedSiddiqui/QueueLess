@@ -1,43 +1,7 @@
 <% layout('layouts/admin') -%>
-  <div class="page-intro">
-    <p class="page-kicker">CONFIGURATION</p>
-    <h1>System settings</h1>
-    <p class="page-subtitle">Review the current configuration scope.</p>
-  </div>
-  <% if (demoMode) { %>
-    <section class="content-card">
-      <div class="card-heading">
-        <div><span class="section-kicker">ILLUSTRATIVE SETTINGS</span>
-          <h2>Queue defaults</h2>
-        </div><span class="role-context-chip">Preview only</span>
-      </div>
-      <p class="sample-caption">These values are fictional and are not stored in the database. Queue settings
-        persistence has not been implemented.</p>
-      <div class="row g-3">
-        <div class="col-md-4">
-          <div class="mini-summary-card"><span>Default service time</span><strong>
-              <%= systemsettings.defaultServiceTime %> min
-            </strong></div>
-        </div>
-        <div class="col-md-4">
-          <div class="mini-summary-card"><span>Opening time</span><strong>
-              <%= systemsettings.openingTime %>
-            </strong></div>
-        </div>
-        <div class="col-md-4">
-          <div class="mini-summary-card"><span>Closing time</span><strong>
-              <%= systemsettings.closingTime %>
-            </strong></div>
-        </div>
-      </div>
-    </section>
-    <% } else { %>
-      <section class="content-card">
-        <div class="empty-state">
-          <div class="empty-state-icon"><i class="bi bi-sliders"></i></div>
-          <h3>No settings table is defined</h3>
-          <p>Persistent global queue settings are not part of the current database schema, so there are no settings to
-            edit or save.</p>
-        </div>
-      </section>
-      <% } %>
+<div class="page-intro"><p class="page-kicker">CONFIGURATION</p><h1>System settings</h1><p class="page-subtitle">Review the current configuration scope.</p></div>
+<% if (demoMode) { %>
+  <section class="content-card"><div class="card-heading"><div><span class="section-kicker">ILLUSTRATIVE SETTINGS</span><h2>Queue defaults</h2></div><span class="role-context-chip">Preview only</span></div><p class="sample-caption">These values are fictional and are not stored in the database. Queue settings persistence has not been implemented.</p><div class="row g-3"><div class="col-md-4"><div class="mini-summary-card"><span>Default service time</span><strong><%= systemSettings.defaultServiceTime %> min</strong></div></div><div class="col-md-4"><div class="mini-summary-card"><span>Opening time</span><strong><%= systemSettings.openingTime %></strong></div></div><div class="col-md-4"><div class="mini-summary-card"><span>Closing time</span><strong><%= systemSettings.closingTime %></strong></div></div></div></section>
+<% } else { %>
+  <section class="content-card"><div class="empty-state"><div class="empty-state-icon"><i class="bi bi-sliders"></i></div><h3>No settings table is defined</h3><p>Persistent global queue settings are not part of the current database schema, so there are no settings to edit or save.</p></div></section>
+<% } %>

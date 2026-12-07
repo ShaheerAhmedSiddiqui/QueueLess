@@ -106,11 +106,7 @@ function pageLocals(req, title, activePage, extra = {}) {
     metrics: null,
     recentActivity: [],
     reportData: null,
-<<<<<<< HEAD
-    systemsettings: null,
-=======
     systemSettings: null,
->>>>>>> d8f0155337284eb7abe798384672330a843e7c00
     ...extra
   };
 }
@@ -139,13 +135,8 @@ function renderPreview(req, res, title, activePage, extra = {}) {
     counters: previewCounters,
     assignments: previewAssignments,
     queues: previewQueues,
-<<<<<<< HEAD
-    reportData: { served: 524, completed: 487, cancelled: 37, avgWait: '11 min', daily: [42, 58, 49, 73, 61, 86, 70] },
-    systemsettings: previewSettings,
-=======
     reportData: { served: 524, completed: 487, cancelled: 37, avgWait: '11 min', daily: [42, 58, 49, 73, 61, 86, 70], dailyLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
     systemSettings: previewSettings,
->>>>>>> d8f0155337284eb7abe798384672330a843e7c00
     ...extra
   }));
 }
