@@ -123,6 +123,9 @@ async function changeServiceStatus(req, res, next) {
       message: 'Service ' + (isActive ? 'activated' : 'deactivated') + ' successfully'
     });
   } catch (error) {
+    if (error.message === 'Cannot deactivate a service while active queue tokens remain.') {
+      return res.status(409).json({ success: false, message: error.message });
+    }
     next(error);
   }
 }
