@@ -14,7 +14,7 @@ QueueLess is a web-based virtual queue management system for university services
 
 ```text
 QueueLess/
-├── config/                 # MySQL pool and view locals
+├── config/                 # MySQL pool, persistent session store, and view locals
 ├── controllers/            # HTTP controllers
 ├── database/               # SQL schema, migrations, and development seed script
 ├── middleware/             # Authentication, active-account and role access, CSRF, errors
@@ -128,7 +128,7 @@ The automated tests cover middleware checks, account revocation, queue position/
 - Helmet supplies security headers.
 - Production startup requires an explicitly configured `SESSION_SECRET`.
 
-The current application uses express-session's in-memory store. Before a real production launch, configure a persistent session store (Redis or a MySQL-backed store); sessions otherwise disappear on restart and are not shared between multiple application instances. When deployed behind a trusted HTTPS reverse proxy, set `TRUST_PROXY` to the number of trusted proxy hops so secure session cookies work correctly. Set a unique production `SESSION_SECRET` and production database credentials.
+In development, the application uses express-session's in-memory store. When `NODE_ENV=production`, it uses the MySQL-backed session store in `config/mysqlSessionStore.js`, sharing the application's existing MySQL pool. Apply migration 003 before enabling production traffic; the application checks the sessions table before processing the first request. Set a unique production `SESSION_SECRET`, production database credentials, and `TRUST_PROXY=1` behind Vercel's HTTPS proxy. Configure `DB_SSL=true` when required by the MySQL provider and provide `DB_SSL_CA` if the provider requires a custom CA certificate. Keep `DB_CONNECTION_LIMIT` low (start with 2–3) because each serverless instance owns its own connection pool.
 
 Password-reset email delivery, contact-form delivery, persistent global settings, and report export are not implemented. The password-reset and contact pages are explicitly frontend prototypes, and the staff profile is read-only. Admin reports summarize the latest seven days; the student live token estimate uses valid service-completion history from the last 30 days.
 
