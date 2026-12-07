@@ -2,16 +2,60 @@ require('dotenv').config();
 
 const mysql = require('mysql2/promise');
 
+const isProduction = process.env.NODE_ENV === 'production';
+const requiredProductionValues = [
+  'DB_HOST',
+  'DB_USER',
+  'DB_PASSWORD',
+  'DB_NAME'
+];
+
+if (isProduction) {
+  const missing = requiredProductionValues.filter((name) => !process.env[name]);
+  if (missing.length) {
+    throw new Error(
+      'Missing required production database environment variables: ' +
+      missing.join(', ')
+    );
+  }
+}
+
+const dbPort = Number(process.env.DB_PORT || (isProduction ? 3306 : 3307));
+const connectionLimit = Number(
+  process.env.DB_CONNECTION_LIMIT || (isProduction ? 3 : 10)
+);
+
+if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
+  throw new Error('DB_PORT must be a valid TCP port number.');
+}
+
+if (!Number.isInteger(connectionLimit) || connectionLimit < 1) {
+  throw new Error('DB_CONNECTION_LIMIT must be a positive integer.');
+}
+
+const ssl = process.env.DB_SSL === 'true'
+  ? {
+      rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+      ...(process.env.DB_SSL_CA
+        ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') }
+        : {})
+    }
+  : undefined;
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3307),
+  port: dbPort,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'queueless_db',
   waitForConnections: true,
-  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+  connectionLimit,
+  maxIdle: connectionLimit,
+  idleTimeout: 60000,
+  connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT_MS || 10000),
   queueLimit: 0,
-  enableKeepAlive: true
+  enableKeepAlive: true,
+  ...(ssl ? { ssl } : {})
 });
 
 async function testConnection() {
