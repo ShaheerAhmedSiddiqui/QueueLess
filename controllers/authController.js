@@ -56,10 +56,16 @@ async function login(req, res, next) {
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     const user = email ? await User.findByEmail(email) : null;
 
+
     if (!user || !user.is_active ||
         !(await bcrypt.compare(password, user.password_hash))) {
-      return res.status(401).send('Invalid email or password.');
+      req.session.flash = {
+        type: 'danger',
+        message: 'Invalid email or password. Please try again.'
+      };
+      return res.redirect('/login');
     }
+
 
     const destination = HOME[String(user.role || '').toUpperCase()];
     if (!destination) {

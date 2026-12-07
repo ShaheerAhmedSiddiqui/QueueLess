@@ -1,4 +1,4 @@
-const { pool } = require('../../config/database');
+﻿const { pool } = require('../../config/database');
 
 async function getUsers(role = 'ALL', search = '') {
   const allowedRoles = ['ALL', 'STUDENT', 'STAFF'];
@@ -122,42 +122,65 @@ async function createStaff({ fullName, email, passwordHash, serviceId }) {
   }
 }
 
-async function reassignStaffService(staffId, serviceId) {
+async function reassignStaffCounter(staffId, counterId) {
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
     const [users] = await connection.query(
-      `SELECT id
-       FROM users
+      `SELECT id FROM users
        WHERE id = ? AND role = 'STAFF' AND is_active = 1
        FOR UPDATE`,
       [staffId]
     );
 
-    if (!users.length) {
-      throw new Error('Active staff account not found');
-    }
+    if (!users.length) throw new Error('Active staff account not found');
 
     const [counters] = await connection.query(
-      `SELECT c.id
+      `SELECT c.id, c.service_id
        FROM counters c
-       JOIN services s ON c.service_id = s.id
-       WHERE c.service_id = ?
-       AND c.is_open = 1
-       AND s.is_active = 1
-       ORDER BY c.id ASC
-       LIMIT 1
+       JOIN services s ON s.id = c.service_id AND s.is_active = 1
+       WHERE c.id = ? AND c.is_open = 1
        FOR UPDATE`,
-      [serviceId]
+      [counterId]
     );
 
-    if (!counters.length) {
-      throw new Error('No active counter found for this service');
+    if (!counters.length) throw new Error('Open counter with active service not found');
+
+    const [activeTokens] = await connection.query(
+      `SELECT id FROM queue_tokens
+       WHERE counter_id = ?
+       AND status IN ('CALLED', 'SERVING')
+       LIMIT 1 FOR UPDATE`,
+      [counterId]
+    );
+
+    if (activeTokens.length) {
+      throw new Error('Cannot assign staff to a counter while a token is called or being served.');
     }
 
-    const counterId = counters[0].id;
+    const [current] = await connection.query(
+      `SELECT sa.counter_id
+       FROM staff_assignments sa
+       WHERE sa.staff_id = ? AND sa.is_active = 1
+       LIMIT 1 FOR UPDATE`,
+      [staffId]
+    );
+
+    if (current.length && Number(current[0].counter_id) !== counterId) {
+      const [currentTokens] = await connection.query(
+        `SELECT id FROM queue_tokens
+         WHERE counter_id = ?
+         AND status IN ('CALLED', 'SERVING')
+         LIMIT 1 FOR UPDATE`,
+        [current[0].counter_id]
+      );
+
+      if (currentTokens.length) {
+        throw new Error('Finish the staff member current service before reassigning.');
+      }
+    }
 
     await connection.query(
       'UPDATE staff_assignments SET is_active = 0 WHERE staff_id = ? AND is_active = 1',
@@ -190,11 +213,10 @@ async function reassignStaffService(staffId, serviceId) {
     connection.release();
   }
 }
-
 module.exports = {
   getUsers,
   getStaffAssignments,
   updateUserStatus,
   createStaff,
-  reassignStaffService
+  reassignStaffCounter
 };

@@ -1,4 +1,4 @@
-const Admin = require('../models/models/Admin');
+﻿const Admin = require('../models/models/Admin');
 const AdminUser = require('../models/models/AdminUser');
 const AdminService = require('../models/models/AdminService');
 const AdminCounter = require('../models/models/AdminCounter');
@@ -64,15 +64,15 @@ function isPreview(req) {
 }
 
 function dateLabel(value) {
-  if (!value) return '—';
+  if (!value) return 'â€”';
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? '—'
+    ? 'â€”'
     : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function timeAgo(value) {
-  if (!value) return '—';
+  if (!value) return 'â€”';
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
   if (minutes < 1) return 'Just now';
   if (minutes < 60) return minutes + ' min ago';
@@ -122,9 +122,9 @@ function renderPreview(req, res, title, activePage, extra = {}) {
   };
 
   const recentActivity = [
-    { action: 'Token completed', detail: 'EX-041 · Examination Office', time: '2 min ago' },
-    { action: 'New queue joined', detail: 'SA-019 · Student Affairs', time: '6 min ago' },
-    { action: 'Counter closed', detail: 'Counter 03 · Fee Office', time: '18 min ago' }
+    { action: 'Token completed', detail: 'EX-041 Â· Examination Office', time: '2 min ago' },
+    { action: 'New queue joined', detail: 'SA-019 Â· Student Affairs', time: '6 min ago' },
+    { action: 'Counter closed', detail: 'Counter 03 Â· Fee Office', time: '18 min ago' }
   ];
 
   return res.render('admin/' + activePage, pageLocals(req, title, activePage, {
@@ -158,13 +158,13 @@ async function dashboard(req, res, next) {
       waiting: Number(stats.waitingQueues || 0),
       completed: Number(stats.completedQueues || 0),
       averageWait: stats.averageWaitSeconds == null
-        ? '—'
+        ? 'â€”'
         : Math.max(1, Math.round(stats.averageWaitSeconds / 60)) + ' min'
     };
 
     const recentActivity = logs.map(log => ({
       action: log.action,
-      detail: (log.details || log.entity_type || 'System activity') + (log.admin_name ? ' · ' + log.admin_name : ''),
+      detail: (log.details || log.entity_type || 'System activity') + (log.admin_name ? ' Â· ' + log.admin_name : ''),
       time: timeAgo(log.created_at)
     }));
 
@@ -198,7 +198,7 @@ async function users(req, res, next) {
         id: user.id,
         name: user.full_name,
         email: user.email,
-        studentId: user.student_id || '—',
+        studentId: user.student_id || 'â€”',
         role: user.role,
         isActive: user.is_active,
         status: user.is_active ? 'Active' : 'Inactive',
@@ -256,10 +256,17 @@ async function staffAssignments(req, res, next) {
   try {
     if (isPreview(req)) return renderPreview(req, res, 'Staff Assignments', 'staff-assignments');
 
-    const [rows, services] = await Promise.all([
+    const [rows, services, counterRows] = await Promise.all([
       AdminUser.getStaffAssignments(),
-      AdminService.getAllServices()
+      AdminService.getAllServices(),
+      AdminCounter.getAllCounters()
     ]);
+    const activeServiceIds = new Set(
+      services.filter(service => service.is_active).map(service => Number(service.id))
+    );
+    const availableCounters = counterRows.filter(counter =>
+      counter.is_open && activeServiceIds.has(Number(counter.service_id))
+    );
 
     return res.render('admin/staff-assignments', pageLocals(req, 'Staff Assignments', 'staff-assignments', {
       assignments: rows.map(row => ({
@@ -267,12 +274,14 @@ async function staffAssignments(req, res, next) {
         staff: row.full_name,
         email: row.email,
         serviceId: row.service_id,
+        counterId: row.counter_id,
         service: row.service_name,
         counter: row.counter_name,
         staffIsActive: row.staff_is_active,
         status: row.staff_is_active ? 'Active' : 'Account inactive'
       })),
-      services
+      services,
+      availableCounters
     }));
   } catch (error) {
     next(error);
@@ -341,12 +350,13 @@ async function reports(req, res, next) {
         completed: Number(summary.completedQueues || 0),
         cancelled: Number(summary.cancelledQueues || 0),
         avgWait: summary.averageWaitSeconds == null
-          ? '—'
+          ? 'â€”'
           : Math.max(1, Math.round(summary.averageWaitSeconds / 60)) + ' min',
         daily,
         dailyLabels
       },
-      services
+      services,
+      availableCounters
     }));
   } catch (error) {
     next(error);

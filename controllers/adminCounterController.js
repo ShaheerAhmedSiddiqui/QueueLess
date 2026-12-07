@@ -1,4 +1,4 @@
-const AdminCounter = require('../models/models/AdminCounter');
+﻿const AdminCounter = require('../models/models/AdminCounter');
 const { recordAdminActivity } = require('../services/adminAuditService');
 
 async function listCounters(req, res, next) {
@@ -81,8 +81,49 @@ async function changeCounterStatus(req, res, next) {
   }
 }
 
+
+async function editCounter(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const serviceId = Number(req.body.serviceId);
+
+    if (!Number.isInteger(id) || id <= 0 || !name || name.length > 80 ||
+        !Number.isInteger(serviceId) || serviceId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid counter ID, name (maximum 80 characters), and service are required.'
+      });
+    }
+
+    const updated = await AdminCounter.updateCounter(id, { name, serviceId });
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Counter not found.' });
+    }
+
+    await recordAdminActivity(req, {
+      action: 'COUNTER_UPDATED',
+      entityType: 'COUNTER',
+      entityId: id,
+      details: 'Updated counter ' + name + ' for service ' + serviceId
+    });
+
+    return res.json({ success: true, message: 'Counter updated successfully.' });
+  } catch (error) {
+    if (error.message === 'Active service not found') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+    if (error.message === 'Reassign staff before changing this counter service.' ||
+        error.message === 'This counter has active queue tokens. Finish or move them before changing its service.') {
+      return res.status(409).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+}
+
 module.exports = {
   listCounters,
   createCounter,
-  changeCounterStatus
+  changeCounterStatus,
+  editCounter
 };
