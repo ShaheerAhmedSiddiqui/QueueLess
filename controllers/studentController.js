@@ -355,8 +355,11 @@ const joinQueue = async (req, res, next) => {
     const studentId = req.session?.user?.id;
     if (!studentId) return res.redirect('/login');
 
-    const serviceId = Number(String(req.body.serviceId || '').trim());
-    if (!Number.isInteger(serviceId) || serviceId <= 0) {
+    const rawServiceId = String(req.body.serviceId || '').trim();
+    const normalizedServiceId = rawServiceId.replace(/^(['"])(.*)\1$/, '$2').trim();
+    const serviceId = Number(normalizedServiceId);
+    if (!/^[1-9]\d*$/.test(normalizedServiceId) ||
+        !Number.isSafeInteger(serviceId) || serviceId <= 0) {
       return res.status(400).send('Invalid service selected.');
     }
 
