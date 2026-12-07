@@ -54,7 +54,7 @@ QueueLess/
 
    Update `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to match your MySQL installation. Set a long random `SESSION_SECRET`. Do not commit `.env`.
 
-3. Initialize a new database by running `database/schema.sql` in MySQL Workbench or the MySQL command line. It creates the database, tables, six university services, and one open `Counter 01` for each service. A service is shown as available to students only when it is active and has at least one open counter assigned to an active staff account.
+3. Initialize a new local database by running `database/schema.sql` in MySQL Workbench or the MySQL command line. It creates `queueless_db`, the tables (including persistent sessions), six university services, and one open `Counter 01` for each service. For a hosted database that has already been created by its provider, import `database/schema-hosted.sql` after selecting that database. A service is shown as available to students only when it is active and has at least one open counter assigned to an active staff account.
 
 4. Optionally seed a development administrator and staff account:
 
@@ -81,8 +81,8 @@ QueueLess is an Express/EJS application and can be deployed directly to Vercel w
 
 ### Before the first production deployment
 
-1. Create a MySQL 8-compatible database on a host reachable from Vercel. Do not use `127.0.0.1`, `localhost`, or the MySQL server running on your development laptop.
-2. Import `database/schema.sql` into the hosted database. For an existing database, take a backup and apply any pending migrations in numeric order. Migration 003 is required for persistent production sessions.
+1. Create a MySQL 8-compatible database on a host reachable from Vercel. Create/select the database in your provider's dashboard or SQL console. Do not use `127.0.0.1`, `localhost`, or the MySQL server running on your development laptop.
+2. For a new hosted database, select that database and import `database/schema-hosted.sql`. It deliberately has no hard-coded `CREATE DATABASE` or `USE queueless_db` statements, and it includes the persistent sessions table. For an existing database, take a backup and apply any pending migrations in numeric order; run migration 003 if the sessions table does not already exist.
 3. Create a long, unique `SESSION_SECRET`. For example, generate one locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 4. In Vercel, import the GitHub repository and select the `main` branch. Add these Production environment variables in Project Settings → Environment Variables:
 
