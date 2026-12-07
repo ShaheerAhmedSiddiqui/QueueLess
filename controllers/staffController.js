@@ -133,8 +133,22 @@ async function loadPageData(req) {
     queue.status === 'COMPLETED' && isToday(queue.completed_at)
   ).length;
   const skippedToday = queues.filter(queue =>
-    queue.status === 'SKIPPED' && isToday(queue.joined_at)
+    queue.status === 'SKIPPED' && isToday(queue.skipped_at)
   ).length;
+
+  const recentCutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
+  const serviceDurations = queues
+    .filter(queue => queue.status === 'COMPLETED' && queue.service_started_at && queue.completed_at)
+    .map(queue => ({
+      end: new Date(queue.completed_at).getTime(),
+      duration: new Date(queue.completed_at).getTime() - new Date(queue.service_started_at).getTime()
+    }))
+    .filter(sample => sample.end >= recentCutoff && sample.duration > 0)
+    .map(sample => sample.duration);
+
+  const averageServiceTime = serviceDurations.length
+    ? Math.max(1, Math.round(serviceDurations.reduce((sum, duration) => sum + duration, 0) / serviceDurations.length / 60000)) + ' min'
+    : '—';
 
   return {
     staff: staffIdentity(req, assignment),
@@ -169,7 +183,7 @@ async function loadPageData(req) {
     metrics: {
       waiting: queues.filter(queue => queue.status === 'WAITING').length,
       completed: completedToday,
-      average: '—',
+      average: averageServiceTime,
       skipped: skippedToday
     }
   };
