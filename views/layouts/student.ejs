@@ -25,7 +25,7 @@
         <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
         <div class="topbar-heading"><span class="topbar-eyebrow">STUDENT PORTAL</span><strong><%= title %></strong></div>
         <div class="topbar-actions">
-          <button class="icon-action" type="button" aria-label="Notifications" title="Notifications"><i class="bi bi-bell"></i><span class="notification-dot"></span></button>
+          <span class="icon-action" aria-hidden="true" title="Notifications are not available yet"><i class="bi bi-bell"></i><span class="notification-dot"></span></span>
           <div class="topbar-divider"></div>
           <div class="user-menu"><span class="user-avatar"><%= (student.fullName || 'Student').split(' ').map(part => part[0]).slice(0,2).join('').toUpperCase() %></span><span class="user-menu-text"><strong><%= student.fullName %></strong><small>Student</small></span><i class="bi bi-chevron-down user-chevron"></i></div>
         </div>
