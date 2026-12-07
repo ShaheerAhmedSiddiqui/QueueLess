@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Service = require('../models/Service');
 const queueService = require('../services/queueService');
 const QueueToken = require('../models/QueueToken');
+const { parsePositiveInteger } = require('../services/inputValidation');
 
 const previewServices = [
   { id: 1, name: 'Student Affairs', code: 'SA', icon: 'bi-people', description: 'Academic records, enrollment letters and general student support.', queue: 4, wait: 12, available: true },
@@ -355,11 +356,8 @@ const joinQueue = async (req, res, next) => {
     const studentId = req.session?.user?.id;
     if (!studentId) return res.redirect('/login');
 
-    const rawServiceId = String(req.body.serviceId || '').trim();
-    const normalizedServiceId = rawServiceId.replace(/^(['"])(.*)\1$/, '$2').trim();
-    const serviceId = Number(normalizedServiceId);
-    if (!/^[1-9]\d*$/.test(normalizedServiceId) ||
-        !Number.isSafeInteger(serviceId) || serviceId <= 0) {
+    const serviceId = parsePositiveInteger(req.body.serviceId);
+    if (serviceId === null) {
       return res.status(400).send('Invalid service selected.');
     }
 
