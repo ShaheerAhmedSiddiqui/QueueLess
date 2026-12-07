@@ -46,7 +46,9 @@ async function getDashboardStats() {
 
             (SELECT COUNT(*)
              FROM queue_tokens
-             WHERE status = 'COMPLETED') AS completedQueues,
+             WHERE status = 'COMPLETED'
+               AND completed_at >= CURDATE()
+               AND completed_at < CURDATE() + INTERVAL 1 DAY) AS completedQueues,
 
             (SELECT COUNT(*)
              FROM queue_tokens
