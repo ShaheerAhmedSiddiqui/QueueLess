@@ -12,7 +12,8 @@
     "check": "node scripts/check-syntax.js",
     "test": "node --test tests/*.test.js",
     "db:check": "node testdb.js",
-    "db:seed": "node database/seedUsers.js"
+    "db:seed": "node database/seedUsers.js",
+    "db:bootstrap-admin": "node database/bootstrapAdmin.js"
   },
   "keywords": [
     "queueless",

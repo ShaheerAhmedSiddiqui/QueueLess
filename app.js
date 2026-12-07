@@ -16,19 +16,31 @@ const viewLocals = require('./config/viewlocals');
 const csrfProtection = require('./middleware/csrfProtection');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { pool, testConnection } = require('./config/database');
+const MySQLSessionStore = require('./config/mysqlSessionStore');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const isVercel = process.env.VERCEL === '1';
+const isProduction = process.env.NODE_ENV === 'production' || isVercel;
 const trustProxySetting = process.env.TRUST_PROXY;
+
 if (trustProxySetting) {
   const trustProxyValue = Number(trustProxySetting);
-  app.set('trust proxy', Number.isFinite(trustProxyValue) ? trustProxyValue : trustProxySetting);
+  app.set(
+    'trust proxy',
+    Number.isFinite(trustProxyValue) ? trustProxyValue : trustProxySetting
+  );
+} else if (isVercel) {
+  // Vercel terminates HTTPS at its proxy before forwarding requests.
+  app.set('trust proxy', 1);
 }
-const isProduction = process.env.NODE_ENV === 'production';
-const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'development-only-change-this-secret');
+
+const sessionSecret = process.env.SESSION_SECRET || (
+  isProduction ? '' : 'development-only-change-this-secret'
+);
 
 if (!sessionSecret) {
-  throw new Error('SESSION_SECRET must be configured when NODE_ENV=production.');
+  throw new Error('SESSION_SECRET must be configured for production and Vercel deployments.');
 }
 
 app.engine('ejs', ejsMate);
@@ -50,11 +62,20 @@ app.use(helmet({
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
 
-app.use(session({
+// Vercel serves files in /public through its CDN. Express static middleware
+// remains enabled for local Node.js development only.
+if (!isVercel) {
+  app.use(express.static(path.join(__dirname, 'public')));
+}
+
+// Vercel deployments are serverless, including Preview deployments. Use a
+// shared persistent store there instead of express-session's MemoryStore.
+const sessionStore = isProduction ? new MySQLSessionStore(pool) : undefined;
+const sessionMiddleware = session({
   name: 'queueless.sid',
   secret: sessionSecret,
+  ...(sessionStore ? { store: sessionStore } : {}),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -63,7 +84,20 @@ app.use(session({
     secure: isProduction,
     maxAge: Number(process.env.SESSION_MAX_AGE_MS || 1000 * 60 * 60 * 4)
   }
-}));
+});
+
+// Do not process a production request until the persistent session table has
+// been checked. Failed checks can retry on the next request.
+if (sessionStore) {
+  app.use((req, res, next) => {
+    sessionStore.ensureReady().then(
+      () => sessionMiddleware(req, res, next),
+      next
+    );
+  });
+} else {
+  app.use(sessionMiddleware);
+}
 
 app.use(viewLocals);
 app.use(csrfProtection);

@@ -105,6 +105,15 @@ CREATE TABLE IF NOT EXISTS notifications (
   INDEX idx_notifications_user_read (user_id, is_read, created_at)
 );
 
+-- Persistent express-session storage. Required for production/serverless hosting.
+CREATE TABLE IF NOT EXISTS sessions (
+  session_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  expires INT UNSIGNED NOT NULL,
+  data MEDIUMTEXT NOT NULL,
+  PRIMARY KEY (session_id),
+  INDEX idx_sessions_expires (expires)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 INSERT IGNORE INTO services (name, code, description) VALUES
 ('Student Affairs', 'SA', 'Student records, enrollment and general student support.'),
 ('Fee Office', 'FEE', 'Fee statements and fee office assistance.'),

@@ -14,7 +14,7 @@ QueueLess is a web-based virtual queue management system for university services
 
 ```text
 QueueLess/
-├── config/                 # MySQL pool and view locals
+├── config/                 # MySQL pool, persistent session store, and view locals
 ├── controllers/            # HTTP controllers
 ├── database/               # SQL schema, migrations, and development seed script
 ├── middleware/             # Authentication, active-account and role access, CSRF, errors
@@ -54,7 +54,7 @@ QueueLess/
 
    Update `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to match your MySQL installation. Set a long random `SESSION_SECRET`. Do not commit `.env`.
 
-3. Initialize a new database by running `database/schema.sql` in MySQL Workbench or the MySQL command line. It creates the database, tables, six university services, and one open `Counter 01` for each service. A service is shown as available to students only when it is active and has at least one open counter assigned to an active staff account.
+3. Initialize a new local database by running `database/schema.sql` in MySQL Workbench or the MySQL command line. It creates `queueless_db`, the tables (including persistent sessions), six university services, and one open `Counter 01` for each service. For a hosted database that has already been created by its provider, import `database/schema-hosted.sql` after selecting that database. A service is shown as available to students only when it is active and has at least one open counter assigned to an active staff account.
 
 4. Optionally seed a development administrator and staff account:
 
@@ -75,14 +75,56 @@ QueueLess/
 
 The application checks its MySQL connection before listening. If startup fails, verify that MySQL is running, the schema has been imported, and the environment values are correct.
 
-### Updating an existing database
+### Deploying on Vercel
+
+QueueLess is an Express/EJS application and can be deployed directly to Vercel without converting it to Next.js or adding an `api/` wrapper. Vercel detects the root `app.js` Express entry point and the exported application. The included `vercel.json` explicitly bundles `views/**/*.ejs` so EJS layouts and partials are available at runtime. Keep the repository root as the Vercel project root; leave custom build and output-directory settings empty so Vercel can use its Express detection.
+
+### Before the first production deployment
+
+1. Create a MySQL 8-compatible database on a host reachable from Vercel. Create/select the database in your provider's dashboard or SQL console. Do not use `127.0.0.1`, `localhost`, or the MySQL server running on your development laptop.
+2. For a new hosted database, select that database and import `database/schema-hosted.sql`. It deliberately has no hard-coded `CREATE DATABASE` or `USE queueless_db` statements, and it includes the persistent sessions table. For an existing database, take a backup and apply any pending migrations in numeric order; run migration 003 if the sessions table does not already exist.
+3. Create a long, unique `SESSION_SECRET`. For example, generate one locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+4. In Vercel, import the GitHub repository and select the `main` branch. Add these Production environment variables in Project Settings → Environment Variables:
+
+   | Variable | Value |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `TRUST_PROXY` | `1` |
+   | `DB_HOST` | Hostname supplied by the MySQL provider |
+   | `DB_PORT` | Provider port (usually `3306`) |
+   | `DB_USER` | Database user |
+   | `DB_PASSWORD` | Database password |
+   | `DB_NAME` | Database name |
+   | `DB_CONNECTION_LIMIT` | Start with `2` or `3` |
+   | `DB_SSL` | `true` when required by the provider; otherwise `false` |
+   | `DB_SSL_REJECT_UNAUTHORIZED` | `true` |
+   | `SESSION_SECRET` | Generated random secret |
+   | `SESSION_MAX_AGE_MS` | `14400000` |
+
+   Set `DB_SSL_CA` only when your provider supplies a custom CA certificate. Do not add `SEED_DEFAULT_PASSWORD` to production; the development seed script intentionally refuses to run in production.
+
+5. Create the first administrator from a trusted local terminal, using the same `DB_*` environment values that point to the hosted database. Set `NODE_ENV=production`, `BOOTSTRAP_ADMIN_CONFIRM=CREATE_INITIAL_ADMIN`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, and a unique `BOOTSTRAP_ADMIN_PASSWORD` of at least 12 characters, then run:
+
+   ```bash
+   npm run db:bootstrap-admin
+   ```
+
+   This one-time command uses a MySQL named lock and refuses to create an account if any administrator already exists. Run it locally only; do not add the `BOOTSTRAP_ADMIN_*` values to Vercel. Remove those temporary variables after it succeeds. Sign in with this admin, then create staff accounts and assign them to counters. The script does not create a default password or staff account.
+
+6. Deploy. Vercel serves files from `public/` through its CDN, so the application disables Express's `express.static()` middleware on Vercel while keeping it enabled for local development.
+7. After deployment, open `/health` and verify that it returns `{"status":"ok","app":"QueueLess"}`. Then test registration/login, CSRF-protected actions, student queue joining/cancellation, staff queue processing, and administrator operations using the hosted database.
+
+Vercel's Express deployment runs as a serverless function. Use an externally hosted MySQL database and the persistent session table; do not rely on local files or in-memory sessions for user data. Check the hosting and database providers' current free-tier limits, connection limits, TLS requirements, and network allow-list rules before choosing a provider. A free hosting tier is suitable for a student demonstration, but it does not by itself guarantee production availability or backups.
+
+## Updating an existing database
 
 The updated `schema.sql` is for new installations. For an existing database, take a backup, then apply the migrations in numeric order:
 
 1. `database/migrations/001_enforce_staff_assignment_and_counter_indexes.sql` — run exactly once on databases created before the staff-assignment constraint and counter/status index were added.
 2. `database/migrations/002_create_admin_activity_logs.sql` — creates the admin activity-log table if it is missing. It uses `CREATE TABLE IF NOT EXISTS`, so it is safe when the table already exists.
+3. `database/migrations/003_create_sessions.sql` — creates the persistent Express session table required when `NODE_ENV=production`.
 
-Do not run migration 001 on a fresh database initialized with the updated `database/schema.sql`; that schema already contains its changes. Migration 002 is safe when the table already exists.
+Do not run migration 001 on a fresh database initialized with the updated `database/schema.sql`; that schema already contains its changes. Migrations 002 and 003 are safe when their tables already exist.
 
 ## Core role workflows
 
@@ -128,7 +170,7 @@ The automated tests cover middleware checks, account revocation, queue position/
 - Helmet supplies security headers.
 - Production startup requires an explicitly configured `SESSION_SECRET`.
 
-The current application uses express-session's in-memory store. Before a real production launch, configure a persistent session store (Redis or a MySQL-backed store); sessions otherwise disappear on restart and are not shared between multiple application instances. When deployed behind a trusted HTTPS reverse proxy, set `TRUST_PROXY` to the number of trusted proxy hops so secure session cookies work correctly. Set a unique production `SESSION_SECRET` and production database credentials.
+In development, the application uses express-session's in-memory store. When `NODE_ENV=production`, it uses the MySQL-backed session store in `config/mysqlSessionStore.js`, sharing the application's existing MySQL pool. Apply migration 003 before enabling production traffic; the application checks the sessions table before processing the first request. Set a unique production `SESSION_SECRET`, production database credentials, and `TRUST_PROXY=1` behind Vercel's HTTPS proxy. Configure `DB_SSL=true` when required by the MySQL provider and provide `DB_SSL_CA` if the provider requires a custom CA certificate. Keep `DB_CONNECTION_LIMIT` low (start with 2–3) because each serverless instance owns its own connection pool.
 
 Password-reset email delivery, contact-form delivery, persistent global settings, and report export are not implemented. The password-reset and contact pages are explicitly frontend prototypes, and the staff profile is read-only. Admin reports summarize the latest seven days; the student live token estimate uses valid service-completion history from the last 30 days.
 
