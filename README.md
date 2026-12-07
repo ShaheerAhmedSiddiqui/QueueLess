@@ -88,9 +88,9 @@ Do not run migration 001 on a fresh database initialized with the updated `datab
 
 | Role | Responsibilities |
 |---|---|
-| Student | Register/login, browse available services, join one active service queue, view token/status/position/people ahead, and follow current/next token progress. |
+| Student | Register/login, browse available services, join a queue, cancel a token while it is still WAITING, view token/status/position/people ahead, and follow current/next token progress. |
 | Staff | View and process the shared queue for their one assigned service; once a token is claimed by a counter, only that counter can process it. |
-| Administrator | View student/staff accounts, enable/disable accounts, provision staff, assign/reassign staff services, manage services/counters, monitor tokens, and view activity/reports. |
+| Administrator | View student/staff accounts, enable/disable accounts, provision staff, assign/reassign staff services, manage services/counters, monitor tokens, and view activity/reports. Service/counter shutdown is blocked when it would strand active queue tokens. |
 
 Admin and Staff page requests and all protected APIs check the current database account status and role, not only the role saved in an old browser session. Inactive accounts or accounts whose role changed are signed out on their next protected request. A staff member is allowed one active assignment at a time. Multiple staff members may share a counter, but that counter can have only one token in the CALLED/SERVING state at a time.
 
