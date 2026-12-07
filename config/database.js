@@ -2,7 +2,7 @@ require('dotenv').config();
 
 const mysql = require('mysql2/promise');
 
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 const requiredProductionValues = [
   'DB_HOST',
   'DB_USER',
@@ -24,6 +24,7 @@ const dbPort = Number(process.env.DB_PORT || (isProduction ? 3306 : 3307));
 const connectionLimit = Number(
   process.env.DB_CONNECTION_LIMIT || (isProduction ? 3 : 10)
 );
+const connectTimeout = Number(process.env.DB_CONNECT_TIMEOUT_MS || 10000);
 
 if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
   throw new Error('DB_PORT must be a valid TCP port number.');
@@ -31,6 +32,10 @@ if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
 
 if (!Number.isInteger(connectionLimit) || connectionLimit < 1) {
   throw new Error('DB_CONNECTION_LIMIT must be a positive integer.');
+}
+
+if (!Number.isInteger(connectTimeout) || connectTimeout < 1000) {
+  throw new Error('DB_CONNECT_TIMEOUT_MS must be an integer of at least 1000.');
 }
 
 const ssl = process.env.DB_SSL === 'true'
@@ -52,7 +57,7 @@ const pool = mysql.createPool({
   connectionLimit,
   maxIdle: connectionLimit,
   idleTimeout: 60000,
-  connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT_MS || 10000),
+  connectTimeout,
   queueLimit: 0,
   enableKeepAlive: true,
   ...(ssl ? { ssl } : {})
