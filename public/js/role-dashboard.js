@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+﻿document.addEventListener('DOMContentLoaded', () => {
   const sidebar = document.getElementById('roleSidebar');
   const backdrop = document.querySelector('[data-sidebar-close]');
   const toggle = document.querySelector('[data-sidebar-toggle]');
@@ -154,6 +154,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  document.querySelectorAll('[data-service-edit-toggle]').forEach(button => {
+    button.addEventListener('click', () => {
+      const row = document.getElementById(button.dataset.target);
+      if (row) row.hidden = !row.hidden;
+    });
+  });
+
+  document.querySelectorAll('[data-service-edit-cancel]').forEach(button => {
+    button.addEventListener('click', () => {
+      const row = button.closest('tr');
+      if (row) row.hidden = true;
+    });
+  });
+
+  document.querySelectorAll('[data-service-edit]').forEach(form => {
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      const values = Object.fromEntries(new FormData(form).entries());
+
+      if (submit) submit.disabled = true;
+
+      try {
+        const result = await sendJson(
+          '/admin/api/services/' + encodeURIComponent(form.dataset.serviceEdit),
+          'PUT',
+          values
+        );
+        showFeedback(result.message || 'Service updated successfully.');
+        window.location.reload();
+      } catch (error) {
+        if (submit) submit.disabled = false;
+        showFeedback(error.message);
+      }
+    });
+  });
   document.querySelectorAll('[data-admin-form]').forEach(form => {
     form.addEventListener('submit', async event => {
       event.preventDefault();
