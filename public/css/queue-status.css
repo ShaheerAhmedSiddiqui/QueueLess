@@ -11,11 +11,48 @@
     font-weight: 700
 }
 
-.update-indicator span {
+.update-indicator > span:first-child {
+    flex: 0 0 7px;
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: #8abcae
+}
+
+/* Keep the timestamp label as text; only the first child is the status dot. */
+.update-indicator > span:last-child {
+    display: inline-block;
+    width: auto;
+    height: auto;
+    flex: 0 1 auto;
+    border-radius: 0;
+    background: transparent;
+    white-space: nowrap
+}
+
+/* dashboard.css styles every span inside a status badge as a dot.
+   Restore the second span so the status text remains readable. */
+.queue-focus-card .status-badge {
+    flex: 0 0 auto;
+    white-space: nowrap
+}
+
+.queue-focus-card .status-badge > span:first-child {
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor
+}
+
+.queue-focus-card .status-badge > span:last-child {
+    display: inline-block;
+    width: auto;
+    height: auto;
+    flex: 0 1 auto;
+    border-radius: 0;
+    background: transparent;
+    white-space: nowrap
 }
 
 .queue-status-layout {
