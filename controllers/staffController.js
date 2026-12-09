@@ -29,7 +29,7 @@ function timeLabel(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? '—'
-    : date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    : date.toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true });
 }
 
 function dateLabel(value) {
@@ -37,7 +37,7 @@ function dateLabel(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? '—'
-    : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    : date.toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function elapsedLabel(value) {
