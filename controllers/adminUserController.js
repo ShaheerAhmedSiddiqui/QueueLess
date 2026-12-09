@@ -1,4 +1,4 @@
-const AdminUser = require('../models/models/AdminUser');
+﻿const AdminUser = require('../models/models/AdminUser');
 const bcrypt = require('bcrypt');
 const { recordAdminActivity } = require('../services/adminAuditService');
 
@@ -112,34 +112,43 @@ async function createStaff(req, res, next) {
 async function reassignStaff(req, res, next) {
   try {
     const staffId = Number(req.params.id);
-    const serviceId = Number(req.body.serviceId);
+    const counterId = Number(req.body.counterId);
 
     if (!Number.isInteger(staffId) || staffId <= 0 ||
-        !Number.isInteger(serviceId) || serviceId <= 0) {
-      return res.status(400).json({ success: false, message: 'Invalid staff ID or service ID' });
+        !Number.isInteger(counterId) || counterId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid staff ID or counter ID.'
+      });
     }
 
-    await AdminUser.reassignStaffService(staffId, serviceId);
+    await AdminUser.reassignStaffCounter(staffId, counterId);
 
     await recordAdminActivity(req, {
       action: 'STAFF_REASSIGNED',
       entityType: 'USER',
       entityId: staffId,
-      details: 'Staff member reassigned to service ' + serviceId
+      details: 'Staff member assigned to counter ' + counterId
     });
 
-    return res.json({ success: true, message: 'Staff service reassigned successfully' });
+    return res.json({
+      success: true,
+      message: 'Staff counter assignment updated successfully.'
+    });
   } catch (error) {
     if (error.message === 'Active staff account not found') {
       return res.status(404).json({ success: false, message: error.message });
     }
-    if (error.message === 'No active counter found for this service') {
+    if (error.message === 'Open counter with active service not found') {
       return res.status(400).json({ success: false, message: error.message });
+    }
+    if (error.message === 'Cannot assign staff to a counter while a token is called or being served.' ||
+        error.message === 'Finish the staff member current service before reassigning.') {
+      return res.status(409).json({ success: false, message: error.message });
     }
     next(error);
   }
 }
-
 module.exports = {
   listUsers,
   changeUserStatus,

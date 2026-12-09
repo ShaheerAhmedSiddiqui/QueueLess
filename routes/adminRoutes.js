@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 
 const adminAccess = require('../middleware/adminAccess');
 const { requireAuth } = require('../middleware/authMiddleware');
@@ -41,7 +41,7 @@ api.use(requireAuth, requireActiveAccount, requireRole('ADMIN'));
 api.get('/users', listUsers);
 api.post('/users/staff', createStaff);
 api.patch('/users/:id/status', changeUserStatus);
-api.patch('/users/:id/service', reassignStaff);
+api.patch('/users/:id/counter', reassignStaff);
 
 api.get('/services', listServices);
 api.post('/services', createService);
@@ -51,6 +51,7 @@ api.patch('/services/:id/status', changeServiceStatus);
 api.get('/counters', adminCounterController.listCounters);
 api.post('/counters', adminCounterController.createCounter);
 api.patch('/counters/:id/status', adminCounterController.changeCounterStatus);
+api.put('/counters/:id', adminCounterController.editCounter);
 
 api.get('/queues', listQueues);
 api.get('/queues/:id', showQueueDetails);
