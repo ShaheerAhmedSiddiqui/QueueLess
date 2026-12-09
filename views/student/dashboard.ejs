@@ -34,6 +34,7 @@
         if (isNaN(date.getTime())) return '—';
 
         return date.toLocaleDateString('en-GB', {
+            timeZone: 'Asia/Karachi',
             day: '2-digit',
             month: 'short',
             year: 'numeric'
@@ -47,7 +48,8 @@
 
         if (isNaN(date.getTime())) return '—';
 
-        return date.toLocaleTimeString('en-US', {
+        return date.toLocaleTimeString('en-PK', {
+            timeZone: 'Asia/Karachi',
             hour: '2-digit',
             minute: '2-digit',
             hour12: true
@@ -62,7 +64,8 @@
 
 <div class="page-intro d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
-        <p class="page-kicker"><%= new Date().toLocaleDateString('en-US', {
+        <p class="page-kicker"><%= new Date().toLocaleDateString('en-PK', {
+            timeZone: 'Asia/Karachi',
             weekday: 'long',
             month: 'long',
             day: 'numeric',
