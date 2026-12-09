@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         statusBadge.className = 'status-badge status-' + status.toLowerCase();
       }
       if (updateText) {
-        updateText.textContent = 'Updated ' + new Date(queue.updatedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateText.textContent = 'Updated ' + new Date(queue.updatedAt || Date.now()).toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true });
       }
       if (!['WAITING', 'CALLED', 'SERVING'].includes(status) && pollTimer) {
         window.clearInterval(pollTimer);
