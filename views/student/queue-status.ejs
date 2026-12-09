@@ -3,7 +3,7 @@
   const queue = activeQueue || {};
   const status = String(queue.status || 'WAITING');
   const statusClass = status.toLowerCase();
-  const joinedTime = queue.joinedAt ? new Date(queue.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not available';
+  const joinedTime = queue.joinedAt ? new Date(queue.joinedAt).toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not available';
   const isInProgress = ['CALLED', 'SERVING'].includes(status);
   const isFinished = ['COMPLETED', 'CANCELLED', 'SKIPPED'].includes(status);
   const waitLabel = isFinished ? 'No wait remaining' : (isInProgress
